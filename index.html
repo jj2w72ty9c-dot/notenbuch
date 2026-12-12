@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notenbuch</title>
+<style id="pageStyle">@page { size: A4 landscape; margin: 0; }</style>
+<style>
+:root{
+  --green: rgb(85,118,100);
+  --green-l: rgba(85,118,100,.12);
+  --bg:#f3f4f2; --card:#fff; --line:#d6d9d4; --text:#1d2420; --muted:#66706a;
+  --red:#b3261e; --red-l:#fbe9e7; --ok:#2e7d32; --ok-l:#e7f3e8;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px;color:var(--text)}
+button:hover{border-color:var(--green)}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.danger{color:var(--red);border-color:#e3b7b3}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:5px;padding:5px 7px;background:#fff;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--green-l);border-color:var(--green)}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+
+/* App-Leiste */
+.appbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.appbar h1{font-size:17px;margin:0 10px 0 0;display:flex;align-items:center;gap:8px}
+.appbar h1 .bar{width:5px;height:20px;background:var(--green);border-radius:3px 0 0 3px}
+.fname{font-size:12px;color:var(--muted);margin-right:auto}
+.dirty{color:#c77700;font-weight:600}
+.pill{font-size:12px;font-weight:600;padding:5px 10px;border-radius:20px;white-space:nowrap}
+.pill.ok{background:var(--ok-l);color:var(--ok)}
+.pill.bad{background:var(--red-l);color:var(--red)}
+.tabs{display:flex;gap:2px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:49px;z-index:19}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;background:none}
+.tabs button.active{border-bottom-color:var(--green);font-weight:600}
+main{padding:14px}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;padding-left:8px;border-left:4px solid var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+
+/* Editor-Tabelle */
+.tablewrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;max-height:calc(100vh - 260px)}
+table.ed{border-collapse:separate;border-spacing:0;font-size:13px}
+table.ed th,table.ed td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 5px;white-space:nowrap;text-align:center}
+table.ed thead th{background:#f7f8f6;position:sticky;z-index:2}
+table.ed thead tr:nth-child(1) th{top:0}
+table.ed thead tr:nth-child(2) th{top:var(--h1,54px)}
+table.ed .sticky1{position:sticky;left:0;background:#fff;z-index:1}
+table.ed thead .sticky1{z-index:3;background:#f7f8f6}
+table.ed td.name input{width:120px;text-align:left}
+table.ed td input.v{width:54px;text-align:center;padding:3px 4px}
+table.ed td input.bad{background:var(--red-l);border-color:var(--red)}
+table.ed .calc{color:#333;min-width:42px;font-variant-numeric:tabular-nums}
+table.ed .res{background:var(--green-l);font-weight:600;font-variant-numeric:tabular-nums}
+table.ed tfoot td{background:#fafbf9;font-style:italic;color:var(--muted)}
+.colhead{cursor:pointer;min-width:90px}
+.colhead:hover{background:var(--green-l)!important}
+.colhead .t{font-weight:600}
+.colhead .m{font-size:11px;color:var(--muted);font-weight:400}
+.mv{border:none;background:none;padding:0 3px;color:var(--muted)}
+.rowbtn{border:none;background:none;padding:1px 4px;color:var(--muted)}
+.rowbtn:hover{color:var(--red)}
+.nr{color:var(--muted);font-size:12px;width:26px}
+
+/* Einstellungen */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}
+table.simple{border-collapse:collapse}
+table.simple td,table.simple th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+table.simple input{width:90px}
+.share{font-size:12px;color:var(--green);font-weight:600;white-space:nowrap}
+.logoPrev{max-height:60px;max-width:200px;border:1px dashed var(--line);padding:4px;background:#fff}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text);margin:4px 0}
+.chk input{margin:0}
+
+/* Druckblatt */
+#printHost{padding:14px;overflow:auto}
+#printHost.offscreen{position:absolute;left:-99999px;top:0;padding:0}
+.scaler{transform-origin:top left}
+.sheet{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.15);position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+#sheets .sheet{margin-bottom:14px}
+.sheet.portrait{width:210mm;height:297mm}
+.sheet.landscape{width:297mm;height:210mm}
+.sheet .inner{position:absolute;left:12mm;right:12mm;top:10mm;bottom:16mm;overflow:hidden}
+.sheet .shead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1.2pt solid #000;padding-bottom:2mm;margin-bottom:3mm;gap:6mm}
+.sheet .shead .l{font-size:10pt;line-height:1.45}
+.sheet .shead .l b{display:inline-block;min-width:22mm}
+.sheet .shead img{max-height:16mm;max-width:55mm;object-fit:contain}
+.sheet .stitle{display:flex;align-items:center;gap:2.5mm;margin:0 0 3mm}
+.sheet .stitle .gb{width:1.3mm;align-self:stretch;background:var(--green);border-radius:.6mm 0 0 .6mm}
+.sheet .stitle .tx{font-size:12pt;font-weight:bold}
+.sheet .stitle .sub{font-size:9pt;font-weight:normal;color:#333}
+.sheet table.pt{border-collapse:collapse;white-space:nowrap}
+.sheet table.pt th,.sheet table.pt td{border:.5pt solid #c4c4c4;padding:.4em .45em;text-align:center}
+.sheet table.pt th{background:#e9eeeb;font-weight:bold}
+.sheet table.pt th .m{font-weight:normal;font-size:.82em;color:inherit;opacity:.85;display:block}
+.sheet table.pt thead th,.sheet table.pt thead th.res{background:var(--head,#1f4e8c);color:var(--headText,#fff);border-color:#c4c4c4}
+.sheet table.pt td.l{text-align:left}
+.sheet table.pt .res{background:var(--res,#eef3f0);font-weight:bold}
+.sheet table.pt .sub{font-weight:normal;font-size:.85em}
+.sheet table.pt tr.avg td{font-style:italic;background:#f6f6f6}
+.sheet.zebra table.pt tbody tr.ev td{background:var(--zebra,#e4e4e4)}
+.sheet.zebra table.pt tbody tr.ev td.res{background:var(--resZebra,#d6e0da)}
+.sheet .legend{font-size:7.5pt;color:#333;margin-top:2.5mm;line-height:1.4;white-space:normal}
+.sheet .sfoot{position:absolute;left:12mm;right:12mm;bottom:7mm;display:flex;justify-content:space-between;font-size:8pt;color:#333;border-top:.5pt solid #999;padding-top:1.5mm}
+.sheet .sign{margin-top:8mm;display:flex;gap:20mm;font-size:8pt}
+.sheet .sign div{border-top:.5pt solid #000;padding-top:1mm;width:60mm}
+
+/* Modal */
+.modalBg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:#fff;border-radius:10px;padding:18px;width:min(520px,94vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 12px;font-size:16px}
+.modal .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.modal .f{margin-bottom:10px}
+.modal .f input,.modal .f select,.modal textarea{width:100%}
+.msg{padding:8px 10px;border-radius:6px;font-size:13px;margin-top:8px}
+.msg.err{background:var(--red-l);color:var(--red)}
+.msg.info{background:var(--green-l)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+
+@media print{
+  body{background:#fff}
+  .side,main,.modalBg,.toast{display:none!important}
+  .content{margin:0!important}
+  #printHost,#printHost.offscreen{position:static;padding:0;overflow:visible}
+  .scaler{transform:none!important;width:auto!important;height:auto!important}
+  .sheet{box-shadow:none;margin:0!important;break-after:page;page-break-after:always}
+  .sheet:last-child{break-after:auto;page-break-after:auto}
+}
+/* ---- Klassenleiste (mehrere Klassen) ---- */
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;padding:6px;background:#fff;border:1px solid #e3e6e1;border-radius:14px}
+.chip{display:inline-flex;flex-direction:column;align-items:flex-start;border:1px solid transparent;background:#f1f3f0;border-radius:10px;padding:5px 12px;line-height:1.2}
+.chip small{font-size:11px;color:var(--muted)}
+.chip.on{background:var(--side,#2f4a3c);color:#fff}
+.chip.on small{color:rgba(255,255,255,.75)}
+.chips .sp{flex:1}
+.chips .ib{padding:6px 10px}
+/* ---- Seitenleiste & modernes Layout ---- */
+:root{--side:#2f4a3c}
+button{border-radius:9px}
+input,select,textarea{border-radius:8px}
+.card{border-radius:14px;border-color:#e3e6e1;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.tablewrap{border-radius:14px;border-color:#e3e6e1;max-height:calc(100vh - 150px)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.side{position:fixed;top:0;bottom:0;left:0;width:224px;background:var(--side);color:#e6eee8;display:flex;flex-direction:column;gap:2px;padding:14px 12px;z-index:30;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:#fff;padding:4px 6px 16px}
+.brand .bl{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.13);display:grid;place-items:center}
+.brand .bl .ic{width:20px;height:20px}
+#tabs{display:flex;flex-direction:column;gap:2px}
+.nav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border-radius:10px;cursor:pointer;color:#e6eee8;font-size:14px}
+.nav:hover{background:rgba(255,255,255,.09)}
+.nav.active{background:#fff;color:var(--side);font-weight:600}
+.nav:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.side .grp{font-size:11.5px;color:rgba(255,255,255,.5);margin:16px 11px 4px}
+.side .foot{margin-top:auto;padding:12px 4px 2px;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:8px}
+.side .fname{font-size:12px;color:rgba(255,255,255,.78);margin:0;word-break:break-word;line-height:1.4}
+.side .fname .ic{width:13px;height:13px;vertical-align:-2px}
+.side .dirty{color:#ffd27a}
+.side .pill{align-self:flex-start;white-space:normal}
+.content{margin-left:224px;min-height:100vh}
+main{padding:18px 20px}
+#printHost{padding:18px 20px}
+.classbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 22px;margin-bottom:14px}
+.klasse input{font-size:20px;font-weight:700;width:190px;padding:6px 10px}
+.seg{display:inline-flex;background:#e6e9e4;border-radius:11px;padding:3px;gap:2px}
+.seg button{border:none;background:none;border-radius:8px;padding:7px 13px;color:var(--muted)}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:#fff;color:var(--green);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.ib{display:inline-flex;align-items:center;gap:7px;padding:7px 12px}
+.ib .ic{width:17px;height:17px}
+@media (max-width:900px){
+  .side{width:62px;padding:12px 8px}
+  .side .lbl,.side .grp,.side .fname{display:none}
+  .nav{justify-content:center;padding:10px}
+  .brand{justify-content:center;padding:4px 0 12px}
+  .side .pill{font-size:0;padding:6px}
+  .side .pill::before{content:"A4";font-size:11px}
+  .content{margin-left:62px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/></symbol>
+ <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M3 14.8h18M9 4v16"/></symbol>
+ <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+ <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></symbol>
+ <symbol id="i-plusfile" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+ <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+ <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3M8 21v-6h8v6"/></symbol>
+ <symbol id="i-saveas" viewBox="0 0 24 24"><path d="M12 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10l4 4v4"/><path d="M8 3v5h7V3"/><path d="M14.5 20.5 20 15l1.5 1.5-5.5 5.5H14.5z"/></symbol>
+ <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v7M9 15l3 3 3-3"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+ <symbol id="i-userplus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+ <symbol id="i-colplus" viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="16" rx="2"/><path d="M8.5 4v16M19 9v6M16 12h6"/></symbol>
+ <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></symbol>
+ <symbol id="i-export" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-7M9 14l3-3 3 3"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+</svg>
+<aside class="side">
+  <div class="brand"><span class="bl"><svg class="ic"><use href="#i-book"/></svg></span><span class="lbl">Notenbuch</span></div>
+  <nav id="tabs">
+    <button class="nav active" data-tab="table" title="Notentabelle"><svg class="ic"><use href="#i-table"/></svg><span class="lbl">Notentabelle</span></button>
+    <button class="nav" data-tab="settings" title="Optionen"><svg class="ic"><use href="#i-sliders"/></svg><span class="lbl">Optionen</span></button>
+    <button class="nav" data-tab="print" title="Druckansicht"><svg class="ic"><use href="#i-printer"/></svg><span class="lbl">Druckansicht</span></button>
+  </nav>
+  <div class="grp">Datei</div>
+  <button class="nav" id="bNew" title="Neue Klasse"><svg class="ic"><use href="#i-plusfile"/></svg><span class="lbl">Neue Klasse</span></button>
+  <button class="nav" id="bOpen" title="Öffnen"><svg class="ic"><use href="#i-folder"/></svg><span class="lbl">Öffnen</span></button>
+  <button class="nav" id="bSave" title="Speichern (⌘S)"><svg class="ic"><use href="#i-save"/></svg><span class="lbl">Speichern</span></button>
+  <button class="nav" id="bSaveAs" title="Speichern unter"><svg class="ic"><use href="#i-saveas"/></svg><span class="lbl">Speichern unter</span></button>
+  <div class="grp">Export</div>
+  <button class="nav" id="bPdf" title="PDF / Drucken"><svg class="ic"><use href="#i-pdf"/></svg><span class="lbl">PDF / Drucken</span></button>
+  <button class="nav" id="bCsv" title="Excel (CSV)"><svg class="ic"><use href="#i-grid"/></svg><span class="lbl">Excel (CSV)</span></button>
+  <div class="foot">
+    <span class="fname" id="fname"></span>
+    <span class="pill" id="fitPill">…</span>
+  </div>
+  <input type="file" id="fileIn" accept=".html,.htm,.notenbuch,.json" hidden>
+</aside>
+<div class="content">
+<main>
+  <!-- TAB: Tabelle -->
+  <section class="tab active" id="tab-table">
+    <div class="chips" id="chips" hidden></div>
+    <div class="classbar">
+      <div class="klasse"><label for="mKlasse">Klasse</label><input id="mKlasse" placeholder="z. B. FOG 11"></div>
+      <div><label>Zeitraum</label>
+        <div class="seg" id="viewSeg"><button data-v="hj1">1. Halbjahr</button><button data-v="hj2">2. Halbjahr</button><button data-v="gesamt">Schuljahr</button></div>
+        <select id="mView" hidden><option value="hj1">1. Halbjahr</option><option value="hj2">2. Halbjahr</option><option value="gesamt">Gesamtes Schuljahr</option></select></div>
+      <div class="tools">
+        <button id="bAddStud" class="ib"><svg class="ic"><use href="#i-userplus"/></svg>Schüler/in</button>
+        <button id="bPaste" class="ib"><svg class="ic"><use href="#i-list"/></svg>Namensliste</button>
+        <button id="bSort" class="ib" title="Nach Nachname sortieren"><svg class="ic"><use href="#i-sort"/></svg>A–Z</button>
+        <button id="bAddCol" class="ib primary"><svg class="ic"><use href="#i-colplus"/></svg>Spalte</button>
+      </div>
+    </div>
+    <div class="tablewrap" id="edWrap"></div>
+    <p class="hint">Spaltenkopf anklicken = Spalte bearbeiten (Art, Punkte, Halbjahr, Kategorie, Gewicht). Enter springt eine Zeile tiefer. Noten auch als „2+“ / „2-“ (= 1,7 / 2,3). Leere Felder zählen nicht mit. Bonuspunkte über die Höchstpunktzahl (über 100 %) sind erlaubt und ergeben eine 1.</p>
+  </section>
+
+  <!-- TAB: Einstellungen -->
+  <section class="tab" id="tab-settings">
+    <div class="grid2">
+      <div class="card">
+        <h2>Klasse &amp; Datei</h2>
+        <div class="row">
+          <div><label>Fach</label><input id="mFach" style="width:170px"></div>
+          <div><label>Schuljahr</label><input id="mJahr" style="width:100px"></div>
+        </div>
+        <div style="margin-top:10px"><label>Zusatzinfo (erscheint im Ausdruck)</label><input id="mInfo" style="width:100%" placeholder="z. B. Stand vor der Zeugniskonferenz"></div>
+        <div style="margin-top:10px"><label>Dateiname zum Speichern</label>
+          <div style="display:flex;align-items:center;gap:6px"><input id="mFile" style="flex:1"><span style="color:var(--muted)">.html</span></div></div>
+      </div>
+      <div class="card">
+        <h2>Gewichtung</h2>
+        <p class="hint" style="margin-top:0">Gewichte als Zahl, Prozent oder Bruch (z. B. <b>1/3</b>). Sie werden automatisch ins Verhältnis gesetzt.</p>
+        <div class="toolbar" style="margin-top:8px">
+          <button id="presetMathe">Vorlage Mathe (1/3 · 2/3, 60/40)</button>
+          <button id="presetBau">Vorlage Bautechnik (50/50)</button>
+        </div>
+        <h3 style="font-size:13px;margin:12px 0 6px">Halbjahre (für „Gesamtes Schuljahr“)</h3>
+        <table class="simple"><tr><td>1. Halbjahr</td><td><input id="w1"></td><td class="share" id="w1s"></td></tr>
+        <tr><td>2. Halbjahr</td><td><input id="w2"></td><td class="share" id="w2s"></td></tr></table>
+        <h3 style="font-size:13px;margin:14px 0 6px">Kategorien (innerhalb eines Halbjahres)</h3>
+        <table class="simple" id="catTable"></table>
+        <button id="bAddCat" style="margin-top:8px">+ Kategorie</button>
+        <p class="hint">Innerhalb einer Kategorie teilen sich die Spalten automatisch 100 % (eine = 100 %, zwei = je 50 % …); feste Anteile im Spaltenkopf einstellbar. Fehlt in einer Kategorie noch jede Note, wird mit den vorhandenen Kategorien gerechnet.</p>
+      </div>
+
+      <div class="card">
+        <h2>Notenschlüssel (Prozent → Note)</h2>
+        <table class="simple" id="keyTable"></table>
+        <div class="toolbar" style="margin-top:8px">
+          <button id="bAddKey">+ Stufe</button>
+          <button id="bIhk">IHK-Standard wiederherstellen</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div><label>Prozente vor dem Vergleich</label>
+            <select id="sPctRound">
+              <option value="round">kaufmännisch auf ganze % runden</option>
+              <option value="floor">auf ganze % abrunden</option>
+              <option value="exact">nicht runden</option>
+            </select></div>
+        </div>
+        <p class="hint">IHK-Standard: 100–92 % = 1, 91–81 = 2, 80–67 = 3, 66–50 = 4, 49–30 = 5, 29–0 = 6. Für feinere Stufen einfach Zeilen mit z. B. Note 1,3 ergänzen.</p>
+      </div>
+
+      <div class="card">
+        <h2>Rundung &amp; Anzeige</h2>
+        <div class="row">
+          <div><label>Nachkommastellen</label>
+            <select id="sDec"><option value="1">1</option><option value="2">2</option></select></div>
+          <div><label>Zur schlechteren Note runden ab</label>
+            <select id="sRound"><option value="0.5">x,50</option><option value="0.51">x,51</option><option value="0.6">x,60</option></select></div>
+          <div><label>Wert für „+“ / „−“</label>
+            <select id="sPM"><option value="0.3">0,3 (2+ = 1,7)</option><option value="0.25">0,25 (2+ = 1,75)</option></select></div>
+        </div>
+        <div style="margin-top:10px">
+          <label class="chk"><input type="checkbox" id="tPoints"> Punkte im Ausdruck zeigen</label>
+          <label class="chk"><input type="checkbox" id="tPct"> Prozente im Ausdruck zeigen</label>
+          <label class="chk"><input type="checkbox" id="tMeta"> Spalteninfos (Datum, max. Punkte, Gewicht) im Ausdruck</label>
+          <div style="margin:4px 0 8px"><label>Durchschnitte Ø Schriftlich / Ø Mündlich im Ausdruck</label>
+            <select id="sCatMode"><option value="auto">automatisch – weglassen, wenn es sonst nicht auf A4 passt</option><option value="show">immer zeigen</option><option value="hide">nie zeigen</option></select></div>
+          <label class="chk"><input type="checkbox" id="tHJ"> Halbjahresnoten in Gesamtansicht zeigen</label>
+          <label class="chk"><input type="checkbox" id="tRounded"> Gerundete Note zeigen</label>
+          <label class="chk"><input type="checkbox" id="tZebra"> Zeilen im Ausdruck abwechselnd grau hinterlegen</label>
+          <label class="chk"><input type="checkbox" id="tAvg"> Klassendurchschnitt als letzte Zeile</label>
+          <label class="chk"><input type="checkbox" id="tLegend"> Legende zur Gewichtung unter der Tabelle</label>
+          <label class="chk"><input type="checkbox" id="tSign"> Unterschriftsfeld</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Druck (A4)</h2>
+        <div class="row">
+          <div><label>Format</label>
+            <select id="sOrient"><option value="landscape">Querformat</option><option value="portrait">Hochformat</option></select></div>
+          <div><label>Schriftgröße Tabelle (pt)</label>
+            <input type="number" id="sFont" min="5" max="14" step="0.5" style="width:80px"></div>
+          <div><button id="bAutoFit">Größte passende Schrift wählen</button></div>
+        </div>
+        <p class="hint">Viele Namen laufen automatisch auf weitere A4-Seiten (mit Kopf und Seitenzahl „x von y“). Ist die Tabelle zu breit, wird links unten rot gewarnt und der PDF-Export gesperrt.</p>
+      </div>
+
+      <div class="card">
+        <h2>Kopf, Fußzeile &amp; Logo</h2>
+        <div class="row">
+          <div><label>Lehrkraft</label><input id="mTeacher" style="width:180px"></div>
+          <div><label>E-Mail (Fußzeile)</label><input id="mMail" style="width:260px"></div>
+        </div>
+        <div class="row" style="margin-top:10px;align-items:center">
+          <img id="logoPrev" class="logoPrev" alt="" style="display:none">
+          <button id="bLogo">Logo wählen …</button>
+          <button id="bLogoDel" class="danger">Logo entfernen</button>
+          <input type="file" id="logoIn" accept="image/*" hidden>
+        </div>
+        <p class="hint">Das Logo wird in jeder Klassendatei mitgespeichert und zusätzlich in diesem Browser als Standard für neue Klassen gemerkt.</p>
+        <div class="row" style="margin-top:12px;align-items:center">
+          <div><label>Farbe Tabellenkopf</label><input type="color" id="sHead" style="width:60px;height:32px;padding:2px"></div>
+          <button id="bHeadLogo">Farbe aus Logo übernehmen</button>
+          <div><label>Deckkraft: <b id="sAlphaV"></b></label><input type="range" id="sAlpha" min="10" max="100" step="5" style="width:160px"></div>
+        </div>
+        <p class="hint">Beim Wählen eines Logos wird dessen Hauptfarbe (z. B. das BZTG-Blau) automatisch übernommen. Die Schriftfarbe im Kopf wird passend hell oder dunkel gesetzt.</p>
+      </div>
+
+      <div class="card">
+        <h2>Datenschutz</h2>
+        <p class="hint" style="margin-top:0">Alle Daten bleiben auf deinem Rechner. Nichts wird hochgeladen. Mit Passwort gespeicherte Dateien sind mit AES-256 verschlüsselt – <b>ohne Passwort lassen sie sich nicht mehr öffnen</b>.</p>
+      </div>
+      <div class="card">
+        <h2>Mehrere Klassen</h2>
+        <label class="chk"><input type="checkbox" id="tMulti"> Mehrere Klassen in einer Datei erlauben</label>
+        <p class="hint">Dann erscheint über der Notentabelle eine Klassenleiste: Klassen hinzufügen, wechseln, als eigene Datei exportieren oder löschen. Jede Klasse behält ihre eigenen Spalten, Gewichtung, Notenschlüssel und Druckeinstellungen.</p>
+        <p class="hint">Bedenke: Alle Klassen hängen an einer Datei und einem Passwort. Ist die Datei weg oder das Passwort vergessen, sind alle Klassen weg – lege ab und zu eine Sicherungskopie an.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: Druck -->
+  <section class="tab" id="tab-print">
+    <div class="toolbar">
+      <button id="bPdf2" class="ib primary"><svg class="ic"><use href="#i-pdf"/></svg>PDF / Drucken</button>
+      <span class="hint" style="margin:0;align-self:center">Im Druckdialog „Als PDF sichern“ wählen, Ränder: keine, Skalierung 100 %.</span>
+    </div>
+  </section>
+</main>
+
+<div id="printHost" class="offscreen"><div class="scaler" id="scaler"><div id="sheets"></div></div></div>
+</div><!-- /content -->
+<div class="toast" id="toast"></div>
+
+<script id="nbData" type="application/json"></script>
+<script>
+"use strict";
+/* Quelltext des Werkzeugs (ohne Daten) – daraus wird beim Speichern eine eigenständige HTML-Datei */
+const APP_SRC = (()=>{ const c=document.documentElement.cloneNode(true); const d=c.querySelector("#nbData"); if(d) d.textContent=""; return "<!DOCTYPE html>\n"+c.outerHTML; })();
+const buildHtml = container => APP_SRC.replace(DATA_TAG, ()=>'<script id="nbData" type="application/json">'+container.replace(/</g,"\\u003c")+'</'+'script>');
+const DATA_TAG = '<script id="nbData" type="application/json"></'+'script>';
+/* ================= Grunddaten ================= */
+const KINDS = ["Klausur","Mündlich","Portfolio","Präsentation","Test","Lernsituation"];
+const IHK = [{min:92,grade:1},{min:81,grade:2},{min:67,grade:3},{min:50,grade:4},{min:30,grade:5},{min:0,grade:6}];
+const uid = () => Math.random().toString(36).slice(2,9);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+
+function defaultState(){
+  const cS = uid(), cM = uid();
+  return {
+    format:"notenbuch", version:2,
+    meta:{klasse:"", fach:"", schuljahr:schoolYear(), view:"hj1", info:"", file:"",
+          teacher: LS.get("nb_teacher") ?? "Markus Riedemann",
+          mail: LS.get("nb_mail") ?? "markus.riedemann@bztg-oldenburg.de"},
+    settings:{
+      hjW:["1/3","2/3"],
+      cats:[{id:cS,name:"Schriftlich",weight:"60"},{id:cM,name:"Mündlich",weight:"40"}],
+      key: IHK.map(k=>({...k})), pctRound:"round",
+      dec:2, roundAt:0.5, pm:0.3,
+      showPoints:true, showPct:true, showMeta:true, catMode:"auto", showHJ:true, showRounded:true, showAvg:true, showLegend:true, showSign:false, zebra:true, head: LS.get("nb_head") || "#1f4e8c", headAlpha: +(LS.get("nb_headAlpha") || 100),
+      orient:"landscape", font:9
+    },
+    columns:[
+      {id:uid(), title:"Klausur 1", date:"", type:"points", max:40, hj:1, cat:cS, weight:""},
+      {id:uid(), title:"Mündlich 1", date:"", type:"grade", max:0, hj:1, cat:cM, weight:""}
+    ],
+    students:[],
+    logo: LS.get("nb_logo") || ""
+  };
+}
+function schoolYear(){ const d=new Date(), y=d.getFullYear(); return d.getMonth()>=7 ? `${y}/${String(y+1).slice(2)}` : `${y-1}/${String(y).slice(2)}`; }
+
+let S = defaultState();
+/* Eine Datei = ein „Buch“ mit einer oder (optional) mehreren Klassen */
+let BOOK = {multi:false, file:"", active:0, classes:[S]};
+function toBook(d){
+  if(d && d.book){ const cl=(d.classes||[]).map(migrate); if(!cl.length) cl.push(defaultState());
+    return {multi:!!d.multi, file:d.file||"", active:Math.min(Math.max(0,d.active|0),cl.length-1), classes:cl}; }
+  const c=migrate(d); return {multi:false, file:(c.meta&&c.meta.file)||"", active:0, classes:[c]};
+}
+const bookData = b => ({book:true, format:"notenbuch", version:3, multi:b.multi, file:b.file, active:b.active, classes:b.classes});
+let dirty = false, fileName = "", fileHandle = null, sessionPw = null;
+
+/* ================= Rechnen ================= */
+function num(s){ if(s==null) return null; s=String(s).trim().replace(",","."); if(s==="") return null; const n=Number(s); return isFinite(n)?n:NaN; }
+function weight(s){ s=String(s??"").trim().replace(/,/g,".").replace("%",""); if(!s) return 0;
+  if(s.includes("/")){ const [a,b]=s.split("/").map(Number); return (isFinite(a)&&isFinite(b)&&b)? a/b : 0; }
+  const n=Number(s); return isFinite(n)&&n>0 ? n : 0; }
+function parseGrade(s){
+  if(s==null) return null; s=String(s).trim(); if(!s) return null;
+  const m=s.match(/^([1-6])\s*([+\-–])$/);
+  if(m){ const b=+m[1], d=S.settings.pm; return Math.min(6,Math.max(1, m[2]==="+"? b-d : b+d)); }
+  const n=num(s); return (n>=1 && n<=6)? n : NaN;
+}
+function gradeFromPct(p){
+  const r=S.settings.pctRound; const q = r==="round"? Math.round(p) : r==="floor"? Math.floor(p) : p;
+  const key=[...S.settings.key].filter(k=>isFinite(+k.min)&&isFinite(+k.grade)).sort((a,b)=>b.min-a.min);
+  for(const k of key) if(q >= +k.min) return +k.grade;
+  return key.length? +key[key.length-1].grade : NaN;
+}
+/* Wert einer Zelle -> {pts, pct, grade, bad} */
+function cell(col, raw){
+  const o={pts:null,pct:null,grade:null,bad:false};
+  if(col.type==="points"){ const v=num(raw); if(v===null) return o;
+    if(isNaN(v)||v<0||!(col.max>0)){o.bad=true;return o;} // Bonuspunkte über max. erlaubt
+    o.pts=v; o.pct=Math.round(v/col.max*1e6)/1e4; o.grade=gradeFromPct(o.pct); }
+  else if(col.type==="percent"){ const v=num(raw); if(v===null) return o;
+    if(isNaN(v)||v<0){o.bad=true;return o;} // über 100 % erlaubt (Bonus) -> Note 1
+    o.pct=v; o.grade=gradeFromPct(v); }
+  else { const g=parseGrade(raw); if(g===null) return o; if(isNaN(g)){o.bad=true;return o;} o.grade=g; }
+  return o;
+}
+function wavg(items){ let s=0,w=0; for(const [v,wt] of items){ if(v!=null && isFinite(v) && wt>0){ s+=v*wt; w+=wt; } } return w>0? s/w : null; }
+/* Anteil jeder Spalte innerhalb Halbjahr+Kategorie in %: feste Werte zählen, leere ("automatisch") teilen sich den Rest gleich */
+function pctW(s){ const n=num(String(s??"").replace("%","")); return (n>0)? n : 0; }
+function groupShares(hj,cat,list){
+  const cols=(list||S.columns).filter(c=>c.hj===hj && c.cat===cat);
+  let fixed=0,n=0; cols.forEach(c=>{ const w=pctW(c.weight); if(w>0) fixed+=w; else n++; });
+  const auto = n? Math.max(0,100-fixed)/n : 0, m={};
+  cols.forEach(c=>{ const w=pctW(c.weight); m[c.id]= w>0? w : auto; });
+  const ok = cols.length===0 || (n? fixed<100-1e-9 : Math.abs(fixed-100)<0.01);
+  return {m, fixed, n, ok, cols};
+}
+const colShare = c => groupShares(c.hj,c.cat).m[c.id];
+function shareLabel(c){ const g=groupShares(c.hj,c.cat); const v=g.m[c.id]; return (g.ok?"":"⚠ ")+fmt(v,Number.isInteger(Math.round(v*10)/10)?0:1)+" %"+(pctW(c.weight)>0?"":" (auto)"); }
+function calcStudent(st){
+  const r={hj:{1:null,2:null}, cat:{1:{},2:{}}, final:null};
+  for(const h of [1,2]){
+    const catAvgs=[];
+    for(const c of S.settings.cats){
+      const g=groupShares(h,c.id);
+      const a=wavg(g.cols.map(col=>[cell(col,st.values[col.id]).grade, g.m[col.id]]));
+      r.cat[h][c.id]=a; catAvgs.push([a, weight(c.weight)]);
+    }
+    r.hj[h]=wavg(catAvgs);
+  }
+  const v=S.meta.view;
+  r.final = v==="hj1"? r.hj[1] : v==="hj2"? r.hj[2] : wavg([[r.hj[1],weight(S.settings.hjW[0])],[r.hj[2],weight(S.settings.hjW[1])]]);
+  return r;
+}
+function roundGrade(g){ if(g==null) return null; const f=Math.floor(g); return (g-f) >= S.settings.roundAt-1e-9 ? Math.min(6,f+1) : Math.max(1,f); }
+function fmt(n,d){ if(n==null||!isFinite(n)) return ""; return n.toFixed(d).replace(".",","); }
+const fmtG = g => fmt(g, S.settings.dec);
+function fmtGradeCell(g){ if(g==null) return ""; return Number.isInteger(g)? String(g) : fmt(g,S.settings.dec===1?1:2).replace(/0$/,""); }
+const fmtPct = p => p==null? "" : fmt(p, Number.isInteger(p)?0:1);
+
+/* sichtbare Spalten / Ergebnisspalten */
+function visCols(){ const v=S.meta.view; return S.columns.filter(c=> v==="gesamt" || c.hj===(v==="hj1"?1:2)); }
+let DROP_CAT=false;
+function resultDefs(ctx){
+  const v=S.meta.view, st=S.settings, defs=[];
+  if(v!=="gesamt"){
+    const h=v==="hj1"?1:2;
+    const showCat = ctx!=="print" || st.catMode==="show" || (st.catMode==="auto" && !DROP_CAT);
+    if(showCat) for(const c of st.cats) defs.push({key:"c"+c.id, label:"Ø "+c.name, get:r=>fmtG(r.cat[h][c.id])});
+    defs.push({key:"final", label:`Note ${h}. HJ`, get:r=>fmtG(r.final), strong:true});
+  } else {
+    if(st.showHJ){ defs.push({key:"h1",label:"1. HJ",get:r=>fmtG(r.hj[1])}); defs.push({key:"h2",label:"2. HJ",get:r=>fmtG(r.hj[2])}); }
+    defs.push({key:"final", label:"Jahresnote", get:r=>fmtG(r.final), strong:true});
+  }
+  if(st.showRounded) defs.push({key:"round", label:"gerundet", get:r=>{const g=roundGrade(r.final); return g==null?"":String(g);}, strong:true});
+  return defs;
+}
+const catName = id => (S.settings.cats.find(c=>c.id===id)||{name:"–"}).name;
+const typeName = t => ({points:"Punkte",percent:"Prozent",grade:"Note"})[t];
+function viewLabel(){ return {hj1:"1. Halbjahr",hj2:"2. Halbjahr",gesamt:"Gesamtes Schuljahr"}[S.meta.view]; }
+
+/* ================= Editor-Tabelle ================= */
+function renderEditor(){ syncSeg();
+  const cols=visCols(), res=resultDefs();
+  let h1=`<tr><th class="sticky1" rowspan="2" colspan="3" style="text-align:left">Nachname · Vorname</th>`;
+  let h2=`<tr>`;
+  cols.forEach(c=>{
+    const span = c.type==="points"?3 : c.type==="percent"?2 : 1;
+    const meta = [c.date, c.type==="points"?`max. ${fmt(c.max,Number.isInteger(c.max)?0:1)} P.`:typeName(c.type), `${c.hj}. HJ`, catName(c.cat), shareLabel(c)].filter(Boolean).join(" · ");
+    h1+=`<th colspan="${span}" class="colhead" data-edit="${c.id}"><button class="mv" data-mv="${c.id}" data-d="-1" title="nach links">◀</button><span class="t">${esc(c.title)}</span><button class="mv" data-mv="${c.id}" data-d="1" title="nach rechts">▶</button><div class="m">${esc(meta)}</div></th>`;
+    if(c.type==="points") h2+=`<th>Punkte</th><th>%</th><th>Note</th>`;
+    else if(c.type==="percent") h2+=`<th>%</th><th>Note</th>`;
+    else h2+=`<th>Note</th>`;
+  });
+  const merge = res.length>=2 && res[res.length-1].key==="round" && res[res.length-2].key==="final";
+  (merge? res.slice(0,-2) : res).forEach(d=>{ h1+=`<th rowspan="2" class="res">${esc(d.label)}</th>`; });
+  if(merge){ h1+=`<th colspan="2" class="res">${esc(res[res.length-2].label)}</th>`; }
+  h1+=`<th rowspan="2"></th></tr>`; if(merge) h2+=`<th class="res">Ø</th><th class="res">ger.</th>`; h2+=`</tr>`;
+
+  let body="";
+  S.students.forEach((st,i)=>{
+    body+=`<tr data-sid="${st.id}"><td class="sticky1 nr">${i+1}</td>
+      <td class="name sticky1" style="left:26px"><input data-name="nachname" data-sid="${st.id}" value="${esc(st.nachname)}" placeholder="Nachname"></td>
+      <td class="name"><input data-name="vorname" data-sid="${st.id}" value="${esc(st.vorname)}" placeholder="Vorname"></td>`;
+    cols.forEach(c=>{
+      const raw=st.values[c.id]??"";
+      const inp=`<input class="v" data-sid="${st.id}" data-cid="${c.id}" value="${esc(raw)}">`;
+      if(c.type==="points") body+=`<td>${inp}</td><td class="calc" id="p-${st.id}-${c.id}"></td><td class="calc" id="g-${st.id}-${c.id}"></td>`;
+      else if(c.type==="percent") body+=`<td>${inp}</td><td class="calc" id="g-${st.id}-${c.id}"></td>`;
+      else body+=`<td>${inp}</td>`;
+    });
+    res.forEach(d=>{ body+=`<td class="res" id="r-${st.id}-${d.key}"></td>`; });
+    body+=`<td><button class="rowbtn" data-delst="${st.id}" title="Zeile löschen">✕</button></td></tr>`;
+  });
+  if(!S.students.length) body=`<tr><td colspan="99" style="padding:20px;color:var(--muted)">Noch keine Schüler/innen – über „+ Schüler/in“ oder „Namensliste einfügen“ anlegen.</td></tr>`;
+
+  let foot=`<tr><td class="sticky1" colspan="3" style="text-align:left">Ø Klasse</td>`;
+  cols.forEach(c=>{ const span=c.type==="points"?3:c.type==="percent"?2:1; foot+=`<td colspan="${span}" id="a-${c.id}"></td>`; });
+  res.forEach(d=>{ foot+=`<td id="a-r-${d.key}"></td>`; }); foot+=`<td></td></tr>`;
+
+  $("edWrap").innerHTML=`<table class="ed"><thead>${h1}${h2}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+  const th1=$("edWrap").querySelector("thead tr");
+  if(th1) $("edWrap").querySelector("table").style.setProperty("--h1", th1.offsetHeight+"px");
+  updateComputed();
+}
+function updateComputed(){
+  const cols=visCols(), res=resultDefs();
+  const colGrades={}; cols.forEach(c=>colGrades[c.id]=[]);
+  const resVals={}; res.forEach(d=>resVals[d.key]=[]);
+  for(const st of S.students){
+    for(const c of cols){
+      const o=cell(c, st.values[c.id]);
+      const inp=document.querySelector(`input.v[data-sid="${st.id}"][data-cid="${c.id}"]`);
+      if(inp) inp.classList.toggle("bad", o.bad);
+      const p=$(`p-${st.id}-${c.id}`), g=$(`g-${st.id}-${c.id}`);
+      if(p) p.textContent=fmtPct(o.pct);
+      if(g) g.textContent=fmtGradeCell(o.grade);
+      if(o.grade!=null) colGrades[c.id].push(o.grade);
+    }
+    const r=calcStudent(st);
+    res.forEach(d=>{ const el=$(`r-${st.id}-${d.key}`); const t=d.get(r); if(el) el.textContent=t; const n=num(t); if(n!=null&&!isNaN(n)) resVals[d.key].push(n); });
+  }
+  const mean=a=>a.length? a.reduce((x,y)=>x+y,0)/a.length : null;
+  cols.forEach(c=>{ const el=$(`a-${c.id}`); if(el) el.textContent=fmtG(mean(colGrades[c.id])); });
+  res.forEach(d=>{ const el=$(`a-r-${d.key}`); if(el) el.textContent=fmtG(mean(resVals[d.key])); });
+  schedulePreview();
+}
+
+/* Editor-Ereignisse */
+$("edWrap").addEventListener("input", e=>{
+  const t=e.target, st=S.students.find(s=>s.id===t.dataset.sid); if(!st) return;
+  if(t.dataset.name){ st[t.dataset.name]=t.value; schedulePreview(); }
+  else if(t.dataset.cid){ st.values[t.dataset.cid]=t.value; updateComputed(); }
+  markDirty();
+});
+$("edWrap").addEventListener("keydown", e=>{
+  const t=e.target; if(t.tagName!=="INPUT") return;
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key) && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey){
+    const tr=t.closest("tr"), rowIns=[...tr.querySelectorAll("input")], ci=rowIns.indexOf(t);
+    let target=null;
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+      // nur springen, wenn der Cursor am Anfang bzw. Ende steht (sonst normal im Text bewegen)
+      const atStart=t.selectionStart===0&&t.selectionEnd===0, atEnd=t.selectionStart===t.value.length&&t.selectionEnd===t.value.length;
+      const all=t.selectionStart===0&&t.selectionEnd===t.value.length;
+      if(e.key==="ArrowLeft" && (atStart||all)) target=rowIns[ci-1];
+      if(e.key==="ArrowRight" && (atEnd||all)) target=rowIns[ci+1];
+    } else {
+      const rows=[...$("edWrap").querySelectorAll("tbody tr")], ri=rows.indexOf(tr);
+      const nr=rows[ri+(e.key==="ArrowDown"?1:-1)]; if(nr) target=[...nr.querySelectorAll("input")][ci];
+    }
+    if(target){ e.preventDefault(); target.focus(); target.select(); }
+    return;
+  }
+  if(e.key!=="Enter") return; e.preventDefault();
+  const sel = t.dataset.cid? `input.v[data-cid="${t.dataset.cid}"]` : `input[data-name="${t.dataset.name}"]`;
+  const all=[...document.querySelectorAll("#edWrap "+sel)]; const i=all.indexOf(t);
+  const nx=all[i+(e.shiftKey?-1:1)]; if(nx){ nx.focus(); nx.select(); }
+});
+$("edWrap").addEventListener("click", e=>{
+  const mv=e.target.closest("[data-mv]");
+  if(mv){ e.stopPropagation(); moveCol(mv.dataset.mv, +mv.dataset.d); return; }
+  const ed=e.target.closest("[data-edit]"); if(ed){ editColumn(ed.dataset.edit); return; }
+  const del=e.target.closest("[data-delst]");
+  if(del){ const st=S.students.find(s=>s.id===del.dataset.delst);
+    confirmBox(`„${(st.vorname+" "+st.nachname).trim()||"Leere Zeile"}“ mit allen Noten löschen?`,"Löschen").then(ok=>{ if(ok){ S.students=S.students.filter(s=>s!==st); markDirty(); renderEditor(); } }); }
+});
+function moveCol(id,d){
+  // innerhalb der sichtbaren Reihenfolge tauschen
+  const vis=visCols(); const i=vis.findIndex(c=>c.id===id), j=i+d; if(j<0||j>=vis.length) return;
+  const a=S.columns.indexOf(vis[i]), b=S.columns.indexOf(vis[j]);
+  [S.columns[a],S.columns[b]]=[S.columns[b],S.columns[a]]; markDirty(); renderEditor();
+}
+$("bAddStud").onclick=()=>{ S.students.push({id:uid(),nachname:"",vorname:"",values:{}}); markDirty(); renderEditor();
+  const ins=document.querySelectorAll('#edWrap input[data-name="nachname"]'); ins[ins.length-1]?.focus(); };
+$("bSort").onclick=()=>{ S.students.sort((a,b)=>(a.nachname+" "+a.vorname).localeCompare(b.nachname+" "+b.vorname,"de")); markDirty(); renderEditor(); };
+$("bAddCol").onclick=()=>editColumn(null);
+$("bPaste").onclick=pasteNames;
+
+/* ================= Modals ================= */
+function modal(title, html, buttons){
+  return new Promise(res=>{
+    const bg=document.createElement("div"); bg.className="modalBg";
+    bg.innerHTML=`<div class="modal"><h3>${esc(title)}</h3><div class="mb">${html}</div><div class="btns"></div></div>`;
+    const bb=bg.querySelector(".btns");
+    const close=v=>{ bg.remove(); res(v); };
+    buttons.forEach(b=>{ const el=document.createElement("button"); el.textContent=b.label; if(b.cls) el.className=b.cls;
+      el.onclick=async()=>{ if(b.check){ const ok=await b.check(bg); if(!ok) return; } close(b.value); }; bb.appendChild(el); });
+    bg.addEventListener("keydown",e=>{ if(e.key==="Escape") close(null); if(e.key==="Enter" && e.target.tagName==="INPUT"){ e.preventDefault(); bb.querySelector(".primary")?.click(); } });
+    document.body.appendChild(bg);
+    setTimeout(()=>bg.querySelector("input,select,textarea")?.focus(),30);
+    modal.current=bg;
+  });
+}
+const confirmBox=(text,okLabel="OK")=>modal("Bitte bestätigen",`<p>${esc(text)}</p>`,[{label:"Abbrechen",value:false},{label:okLabel,value:true,cls:"primary"}]);
+const alertBox=(title,html)=>modal(title,html,[{label:"OK",value:true,cls:"primary"}]);
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),2200); }
+
+async function editColumn(id){
+  const isNew=!id; const view=S.meta.view;
+  const c = isNew? {id:uid(), title:"", date:"", type:"points", max:40, hj: view==="hj2"?2:1, cat:S.settings.cats[0]?.id, weight:""} : {...S.columns.find(x=>x.id===id)};
+  const catOpts=S.settings.cats.map(k=>`<option value="${k.id}" ${k.id===c.cat?"selected":""}>${esc(k.name)}</option>`).join("");
+  const html=`
+   <div class="row">
+    <div class="f" style="flex:1"><label>Art der Leistung</label><select id="cKind"><option value="">– auswählen –</option>${KINDS.map(k=>`<option ${c.title.replace(/\s*\d+$/,"")===k?"selected":""}>${k}</option>`).join("")}</select></div>
+    <div class="f" style="width:80px"><label>Nr.</label><input id="cNr" type="number" min="1" value="${(c.title.match(/(\d+)$/)||[])[1]||""}"></div>
+   </div>
+   <div class="f"><label>Bezeichnung (frei änderbar)</label><input id="cT" value="${esc(c.title)}" placeholder="z. B. Klausur 2, Referat Mauerverbände"></div>
+   <div class="row">
+    <div class="f" style="flex:1"><label>Datum (optional)</label><input id="cD" value="${esc(c.date)}" placeholder="z. B. 14.11."></div>
+    <div class="f" style="flex:1"><label>Eingabe als</label><select id="cTy">
+      <option value="points" ${c.type==="points"?"selected":""}>Punkte → % → Note</option>
+      <option value="percent" ${c.type==="percent"?"selected":""}>Prozent → Note</option>
+      <option value="grade" ${c.type==="grade"?"selected":""}>Note direkt</option></select></div>
+    <div class="f" style="width:110px" id="cMaxW"><label>max. Punkte</label><input id="cMax" value="${c.max?String(c.max).replace(".",","):""}"></div>
+   </div>
+   <div class="row">
+    <div class="f" style="flex:1"><label>Halbjahr</label><select id="cH"><option value="1" ${c.hj===1?"selected":""}>1. Halbjahr</option><option value="2" ${c.hj===2?"selected":""}>2. Halbjahr</option></select></div>
+    <div class="f" style="flex:1"><label>Kategorie</label><select id="cC">${catOpts}</select></div>
+    <div class="f" style="width:130px"><label>Anteil in %</label><input id="cW" value="${esc(String(c.weight).replace(".",","))}" placeholder="automatisch"></div>
+   </div>
+   <p class="hint">Anteil innerhalb von Halbjahr + Kategorie. <b>Leer lassen = automatisch</b>: eine Arbeit zählt 100 %, zwei je 50 %, drei je 33,3 % usw. Trägst du z. B. 60 ein, teilen sich die übrigen Spalten automatisch die restlichen 40 %.</p><div id="cShare" class="msg info"></div>
+   <div id="cErr"></div>`;
+  const btns=[{label:"Abbrechen",value:null}];
+  if(!isNew) btns.unshift({label:"Spalte löschen",value:"del",cls:"danger"});
+  btns.push({label:isNew?"Spalte anlegen":"Übernehmen",value:"ok",cls:"primary",check:bg=>{
+    const err=m=>{bg.querySelector("#cErr").innerHTML=`<div class="msg err">${m}</div>`;return false;};
+    if(!bg.querySelector("#cT").value.trim()) return err("Bitte eine Bezeichnung eingeben.");
+    if(bg.querySelector("#cTy").value==="points"){ const m=num(bg.querySelector("#cMax").value); if(!(m>0)) return err("Bitte die maximale Punktzahl angeben."); }
+    { const wv=bg.querySelector("#cW").value.trim(); if(wv){ const n=pctW(wv); if(!(n>0&&n<=100)) return err("Anteil bitte zwischen 1 und 100 % – oder leer lassen (automatisch)."); } }
+    return true; }});
+  const p=modal(isNew?"Neue Spalte":"Spalte bearbeiten", html, btns);
+  const bg=modal.current, ty=bg.querySelector("#cTy"), mw=bg.querySelector("#cMaxW");
+  const sync=()=>mw.style.visibility= ty.value==="points"?"visible":"hidden"; ty.onchange=sync; sync();
+  const kSel=bg.querySelector("#cKind"), kNr=bg.querySelector("#cNr"), tIn=bg.querySelector("#cT");
+  const nextNr=k=>{ let m=0; S.columns.forEach(x=>{ if(x.id===c.id) return; const r=x.title.match(/^(.*?)\s*(\d+)$/); if(r && r[1]===k) m=Math.max(m,+r[2]); else if(x.title===k) m=Math.max(m,1); }); return m+1; };
+  const fill=()=>{ if(kSel.value){ tIn.value=kSel.value+(kNr.value?" "+kNr.value:""); tIn.dispatchEvent(new Event("input")); } };
+  kSel.onchange=()=>{ if(!kSel.value) return; kNr.value=nextNr(kSel.value); fill();
+    if(isNew){ const k=kSel.value, cs=bg.querySelector("#cC");
+      const want = k==="Mündlich"? "mündlich" : (k==="Klausur"||k==="Test")? "schriftlich" : null;
+      const cat = want && S.settings.cats.find(x=>x.name.toLowerCase()===want); if(cat){ cs.value=cat.id; cs.dispatchEvent(new Event("change")); }
+      ty.value = (k==="Klausur"||k==="Test")? "points" : "grade"; sync(); } };
+  kNr.oninput=fill;
+  const prev=()=>{ const tmp={...c, hj:+bg.querySelector("#cH").value, cat:bg.querySelector("#cC").value, weight:bg.querySelector("#cW").value.trim(), title:bg.querySelector("#cT").value.trim()||"diese Spalte"};
+    const list=S.columns.some(x=>x.id===c.id)? S.columns.map(x=>x.id===c.id?tmp:x) : S.columns.concat([tmp]); const g=groupShares(tmp.hj,tmp.cat,list);
+    bg.querySelector("#cShare").className="msg "+(g.ok?"info":"err");
+    bg.querySelector("#cShare").innerHTML=`<b>Aufteilung ${tmp.hj}. HJ · ${esc(catName(tmp.cat))}:</b> `+g.cols.map(x=>`${esc(x.title)} ${fmt(g.m[x.id],1)} %`).join(", ")+
+      (g.ok?"":` – Summe ${fmt(g.fixed,1)} % ${g.n?"lässt für automatische Spalten nichts übrig":"ergibt nicht 100 %; es wird anteilig umgerechnet"}.`); };
+  ["#cH","#cC","#cW","#cT"].forEach(q=>bg.querySelector(q).addEventListener("input",prev)); ["#cH","#cC"].forEach(q=>bg.querySelector(q).addEventListener("change",prev)); prev();
+  // Werte vor dem Schließen auslesen
+  let vals=null; bg.addEventListener("click",()=>{ vals={t:bg.querySelector("#cT").value.trim(), d:bg.querySelector("#cD").value.trim(), ty:ty.value, max:num(bg.querySelector("#cMax").value), h:+bg.querySelector("#cH").value, c:bg.querySelector("#cC").value, w:bg.querySelector("#cW").value.trim()}; }, true);
+  bg.addEventListener("keydown",()=>{ vals={t:bg.querySelector("#cT").value.trim(), d:bg.querySelector("#cD").value.trim(), ty:ty.value, max:num(bg.querySelector("#cMax").value), h:+bg.querySelector("#cH").value, c:bg.querySelector("#cC").value, w:bg.querySelector("#cW").value.trim()}; }, true);
+  const r=await p;
+  if(r==="del"){
+    if(await confirmBox(`Spalte „${c.title}“ mit allen eingetragenen Werten löschen?`,"Löschen")){
+      S.columns=S.columns.filter(x=>x.id!==id); S.students.forEach(s=>delete s.values[id]); markDirty(); renderEditor(); }
+    return;
+  }
+  if(r!=="ok"||!vals) return;
+  const old=S.columns.find(x=>x.id===id);
+  if(old && old.type!==vals.ty && S.students.some(s=>(s.values[id]??"")!=="")){
+    if(!await confirmBox("Die Eingabeart wurde geändert. Die bisher eingetragenen Werte dieser Spalte werden gelöscht, weil sie sonst falsch gedeutet würden.","Werte löschen")) return;
+    S.students.forEach(s=>delete s.values[id]);
+  }
+  Object.assign(c,{title:vals.t,date:vals.d,type:vals.ty,max:vals.ty==="points"?vals.max:0,hj:vals.h,cat:vals.c,weight:vals.w? String(pctW(vals.w)) : ""});
+  if(isNew){
+    S.columns.push(c);
+    if(view!=="gesamt" && c.hj!==(view==="hj1"?1:2)) toast(`Spalte liegt im ${c.hj}. Halbjahr – Ansicht wechseln, um sie zu sehen.`);
+  } else Object.assign(old,c);
+  markDirty(); renderEditor();
+}
+
+async function pasteNames(){
+  const html=`<p class="hint" style="margin-top:0">Eine Person pro Zeile. Erkannt werden „Nachname, Vorname“, „Nachname;Vorname“, Tab-getrennt (aus Excel kopiert) oder „Vorname Nachname“.</p>
+   <textarea id="pN" rows="10" placeholder="Müller, Anna&#10;Schmidt;Ben&#10;Clara Wagner"></textarea>
+   <label class="chk" style="margin-top:8px"><input type="checkbox" id="pR"> vorhandene Liste ersetzen</label>`;
+  let txt="", repl=false;
+  const p=modal("Namensliste einfügen",html,[{label:"Abbrechen",value:false},{label:"Einfügen",value:true,cls:"primary",check:bg=>{txt=bg.querySelector("#pN").value;repl=bg.querySelector("#pR").checked;return true;}}]);
+  if(!await p) return;
+  const list=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    let n="",v="";
+    if(/[\t;,]/.test(l)){ const parts=l.split(/[\t;,]/).map(x=>x.trim()); n=parts[0]; v=parts[1]||""; }
+    else { const parts=l.split(/\s+/); n=parts.pop(); v=parts.join(" "); }
+    return {id:uid(),nachname:n,vorname:v,values:{}};
+  });
+  if(repl){ if(S.students.some(s=>Object.values(s.values).some(x=>x!==""))){ if(!await confirmBox("Bestehende Schüler/innen inkl. Noten werden ersetzt.","Ersetzen")) return; } S.students=list; }
+  else S.students.push(...list);
+  markDirty(); renderEditor(); toast(`${list.length} Namen eingefügt`);
+}
+
+/* ================= Einstellungen ================= */
+function bindSettings(){
+  const st=S.settings, m=S.meta;
+  $("mKlasse").value=m.klasse; $("mFach").value=m.fach; $("mJahr").value=m.schuljahr; $("mView").value=m.view; $("mInfo").value=m.info; $("mFile").value=BOOK.file||""; $("tMulti").checked=BOOK.multi; updFilePh();
+  $("mTeacher").value=m.teacher; $("mMail").value=m.mail;
+  $("w1").value=st.hjW[0]; $("w2").value=st.hjW[1];
+  $("sPctRound").value=st.pctRound; $("sDec").value=String(st.dec); $("sRound").value=String(st.roundAt); $("sPM").value=String(st.pm);
+  $("sOrient").value=st.orient; $("sHead").value=st.head||"#1f4e8c"; $("sAlpha").value=st.headAlpha??100; $("sAlphaV").textContent=(st.headAlpha??100)+" %"; $("sCatMode").value=st.catMode; $("sFont").value=st.font;
+  const tg={tPoints:"showPoints",tPct:"showPct",tMeta:"showMeta",tHJ:"showHJ",tRounded:"showRounded",tAvg:"showAvg",tLegend:"showLegend",tSign:"showSign",tZebra:"zebra"};
+  for(const k in tg) $(k).checked=!!st[tg[k]];
+  renderCats(); renderKey(); renderLogo(); shares();
+}
+function shares(){
+  const a=weight(S.settings.hjW[0]), b=weight(S.settings.hjW[1]), t=a+b;
+  $("w1s").textContent = t? `= ${fmt(a/t*100,1)} %` : "⚠ ungültig"; $("w2s").textContent = t? `= ${fmt(b/t*100,1)} %` : "";
+  const tot=S.settings.cats.reduce((s,c)=>s+weight(c.weight),0);
+  S.settings.cats.forEach(c=>{ const el=$("cs-"+c.id); if(el) el.textContent = tot? `= ${fmt(weight(c.weight)/tot*100,1)} %` : "⚠"; });
+}
+function renderCats(){
+  $("catTable").innerHTML=`<tr><th>Name</th><th>Gewicht</th><th>Anteil</th><th></th></tr>`+S.settings.cats.map(c=>
+    `<tr><td><input data-cat="${c.id}" data-f="name" value="${esc(c.name)}" style="width:150px"></td><td><input data-cat="${c.id}" data-f="weight" value="${esc(c.weight)}"></td><td class="share" id="cs-${c.id}"></td><td><button class="rowbtn" data-delcat="${c.id}">✕</button></td></tr>`).join("");
+  shares();
+}
+$("catTable").addEventListener("input",e=>{ const c=S.settings.cats.find(x=>x.id===e.target.dataset.cat); if(!c) return; c[e.target.dataset.f]=e.target.value; shares(); markDirty(); renderEditor(); });
+$("catTable").addEventListener("click",async e=>{ const id=e.target.dataset.delcat; if(!id) return;
+  const used=S.columns.filter(c=>c.cat===id);
+  if(used.length){ alertBox("Kategorie wird noch benutzt",`<p>Diese Kategorie ist folgenden Spalten zugeordnet: <b>${used.map(c=>esc(c.title)).join(", ")}</b>. Bitte die Spalten zuerst einer anderen Kategorie zuordnen oder löschen.</p>`); return; }
+  if(S.settings.cats.length<=1){ alertBox("Hinweis","<p>Mindestens eine Kategorie wird benötigt.</p>"); return; }
+  S.settings.cats=S.settings.cats.filter(c=>c.id!==id); renderCats(); markDirty(); renderEditor(); });
+$("bAddCat").onclick=()=>{ S.settings.cats.push({id:uid(),name:"Sonstige",weight:"1"}); renderCats(); markDirty(); renderEditor(); };
+
+function renderKey(){
+  const k=[...S.settings.key].sort((a,b)=>b.min-a.min); S.settings.key=k;
+  $("keyTable").innerHTML=`<tr><th>Note</th><th>ab … %</th><th>Bereich</th><th></th></tr>`+k.map((r,i)=>{
+    const hi = i===0? 100 : (+k[i-1].min - 1);
+    return `<tr><td><input data-k="${i}" data-f="grade" value="${String(r.grade).replace(".",",")}" style="width:60px"></td><td><input data-k="${i}" data-f="min" value="${String(r.min).replace(".",",")}" style="width:70px"></td><td class="share">${fmt(+r.min,Number.isInteger(+r.min)?0:1)} – ${fmt(hi,Number.isInteger(hi)?0:1)} %</td><td><button class="rowbtn" data-delk="${i}">✕</button></td></tr>`;}).join("");
+}
+$("keyTable").addEventListener("change",e=>{ const i=e.target.dataset.k; if(i==null) return; const v=num(e.target.value); if(v==null||isNaN(v)) { renderKey(); return; }
+  S.settings.key[+i][e.target.dataset.f]=v; renderKey(); markDirty(); updateComputed(); });
+$("keyTable").addEventListener("click",e=>{ const i=e.target.dataset.delk; if(i==null) return; if(S.settings.key.length<=1) return; S.settings.key.splice(+i,1); renderKey(); markDirty(); updateComputed(); });
+$("bAddKey").onclick=()=>{ S.settings.key.push({min:0,grade:6}); renderKey(); markDirty(); };
+$("bIhk").onclick=()=>{ S.settings.key=IHK.map(k=>({...k})); renderKey(); markDirty(); updateComputed(); toast("IHK-Schlüssel wiederhergestellt"); };
+
+$("presetMathe").onclick=()=>{ S.settings.hjW=["1/3","2/3"]; applyCatPreset([["Schriftlich","60"],["Mündlich","40"]]); toast("Mathe-Gewichtung gesetzt"); };
+$("presetBau").onclick=()=>{ applyCatPreset([["Schriftlich","50"],["Mündlich","50"]]); toast("Bautechnik-Gewichtung 50/50 gesetzt"); };
+function applyCatPreset(list){
+  list.forEach(([name,w],i)=>{ const ex=S.settings.cats.find(c=>c.name.toLowerCase()===name.toLowerCase()) || S.settings.cats[i];
+    if(ex){ ex.name=name; ex.weight=w; } else S.settings.cats.push({id:uid(),name,weight:w}); });
+  bindSettings(); markDirty(); renderEditor();
+}
+
+function onMeta(id,key,cb){ $(id).addEventListener("input",()=>{ S.meta[key]=$(id).value; markDirty(); cb?cb():schedulePreview(); }); }
+onMeta("mKlasse","klasse",()=>{updFilePh();renderChips();schedulePreview();}); onMeta("mFach","fach",()=>{updFilePh();schedulePreview();}); onMeta("mJahr","schuljahr",()=>{updFilePh();schedulePreview();});
+$("mFile").addEventListener("input",()=>{ BOOK.file=$("mFile").value; markDirty(); }); onMeta("mInfo","info");
+onMeta("mTeacher","teacher",()=>{LS.set("nb_teacher",S.meta.teacher);schedulePreview();});
+onMeta("mMail","mail",()=>{LS.set("nb_mail",S.meta.mail);schedulePreview();});
+$("mView").onchange=()=>{ S.meta.view=$("mView").value; markDirty(); renderEditor(); };
+$("w1").oninput=()=>{ S.settings.hjW[0]=$("w1").value; shares(); markDirty(); updateComputed(); };
+$("w2").oninput=()=>{ S.settings.hjW[1]=$("w2").value; shares(); markDirty(); updateComputed(); };
+$("sPctRound").onchange=()=>{ S.settings.pctRound=$("sPctRound").value; markDirty(); updateComputed(); };
+$("sDec").onchange=()=>{ S.settings.dec=+$("sDec").value; markDirty(); updateComputed(); };
+$("sRound").onchange=()=>{ S.settings.roundAt=+$("sRound").value; markDirty(); updateComputed(); };
+$("sPM").onchange=()=>{ S.settings.pm=+$("sPM").value; markDirty(); updateComputed(); };
+$("sCatMode").onchange=()=>{ S.settings.catMode=$("sCatMode").value; markDirty(); renderEditor(); };
+$("sOrient").onchange=()=>{ S.settings.orient=$("sOrient").value; markDirty(); renderPreview(); };
+$("sFont").oninput=()=>{ const v=num($("sFont").value); if(v>=4&&v<=16){ S.settings.font=v; markDirty(); renderPreview(); } };
+{ const tg={tPoints:"showPoints",tPct:"showPct",tMeta:"showMeta",tHJ:"showHJ",tRounded:"showRounded",tAvg:"showAvg",tLegend:"showLegend",tSign:"showSign",tZebra:"zebra"};
+  for(const k in tg) $(k).onchange=()=>{ S.settings[tg[k]]=$(k).checked; markDirty(); renderEditor(); }; }
+
+/* Logo */
+function renderLogo(){ const p=$("logoPrev"); if(S.logo){ p.src=S.logo; p.style.display=""; } else { p.removeAttribute("src"); p.style.display="none"; } }
+$("bLogo").onclick=()=>$("logoIn").click();
+$("logoIn").onchange=()=>{ const f=$("logoIn").files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ shrinkImage(r.result, 600).then(async d=>{ S.logo=d; LS.set("nb_logo",d); renderLogo(); const c=await logoColor(d); if(c) setHead(c); markDirty(); renderPreview(); }); }; r.readAsDataURL(f); $("logoIn").value=""; };
+function setHead(c){ S.settings.head=c; LS.set("nb_head",c); $("sHead").value=c; }
+$("sAlpha").oninput=()=>{ const v=+$("sAlpha").value; S.settings.headAlpha=v; LS.set("nb_headAlpha",v); $("sAlphaV").textContent=v+" %"; markDirty(); renderPreview(); };
+$("sHead").oninput=()=>{ setHead($("sHead").value); markDirty(); renderPreview(); };
+$("bHeadLogo").onclick=async()=>{ if(!S.logo){ alertBox("Kein Logo","<p>Bitte zuerst ein Logo wählen.</p>"); return; }
+  const c=await logoColor(S.logo); if(c){ setHead(c); markDirty(); renderPreview(); toast("Farbe aus Logo übernommen"); } else alertBox("Keine Farbe gefunden","<p>Im Logo wurde keine deutliche Farbe gefunden. Bitte die Farbe von Hand wählen.</p>"); };
+/* häufigste kräftige Farbe im Logo bestimmen */
+function logoColor(src){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{
+  const W=120, H=Math.max(1,Math.round(im.height*W/im.width)), c=document.createElement("canvas"); c.width=W; c.height=H;
+  const x=c.getContext("2d"); x.drawImage(im,0,0,W,H); const d=x.getImageData(0,0,W,H).data, b={};
+  for(let i=0;i<d.length;i+=4){ const r=d[i],g=d[i+1],bl=d[i+2],a=d[i+3]; if(a<200) continue;
+    const mx=Math.max(r,g,bl), mn=Math.min(r,g,bl); if(mx<40 || mx-mn<50) continue; // weiß/grau/schwarz überspringen
+    const k=(r>>4)+","+(g>>4)+","+(bl>>4); (b[k]=b[k]||{n:0,r:0,g:0,b:0}); b[k].n++; b[k].r+=r; b[k].g+=g; b[k].b+=bl; }
+  const best=Object.values(b).sort((p,q)=>q.n-p.n)[0]; if(!best) return res(null);
+  const h=v=>Math.round(v/best.n).toString(16).padStart(2,"0"); res("#"+h(best.r)+h(best.g)+h(best.b));
+  }catch(e){ res(null); } }; im.onerror=()=>res(null); im.src=src; }); }
+$("bLogoDel").onclick=()=>{ S.logo=""; renderLogo(); markDirty(); renderPreview(); };
+function shrinkImage(src,maxW){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ if(im.width<=maxW||src.startsWith("data:image/svg")) return res(src);
+  const c=document.createElement("canvas"); c.width=maxW; c.height=Math.round(im.height*maxW/im.width); c.getContext("2d").drawImage(im,0,0,c.width,c.height); res(c.toDataURL("image/png")); }; im.onerror=()=>res(src); im.src=src; }); }
+
+/* ================= Druckansicht ================= */
+let pvTimer=null;
+function schedulePreview(){ clearTimeout(pvTimer); pvTimer=setTimeout(renderPreview,120); }
+function buildParts(){
+  const st=S.settings, m=S.meta, cols=visCols(), res=resultDefs("print");
+  const head=`<div class="shead"><div class="l">
+      <div><b>Klasse:</b> ${esc(m.klasse)||"–"}</div>
+      <div><b>Fach:</b> ${esc(m.fach)||"–"}</div>
+      <div><b>Schuljahr:</b> ${esc(m.schuljahr)} &nbsp;·&nbsp; ${esc(viewLabel())}</div>
+    </div>${S.logo?`<img src="${S.logo}" alt="Logo">`:""}</div>
+    <div class="stitle"><span class="gb"></span><span class="tx">Notenübersicht – ${esc(viewLabel())}${m.info?` <span class="sub">· ${esc(m.info)}</span>`:""}</span></div>`;
+  const sub=c=>{ const a=[]; if(c.type==="points"&&st.showPoints) a.push("P."); if(c.type!=="grade"&&st.showPct) a.push("%"); a.push("Note"); return a; };
+  const merge = res.length>=2 && res[res.length-1].key==="round" && res[res.length-2].key==="final";
+  const needSub = cols.some(c=>sub(c).length>1) || merge;
+  let h1=`<tr><th rowspan="${needSub?2:1}">Nr.</th><th rowspan="${needSub?2:1}">Nachname</th><th rowspan="${needSub?2:1}">Vorname</th>`, h2="<tr>";
+  cols.forEach(c=>{ const s=sub(c);
+    const meta=st.showMeta? [c.date, c.type==="points"?`max. ${fmt(c.max,Number.isInteger(c.max)?0:1)} P.`:"", `${catName(c.cat)} ${shareLabel(c).replace(" (auto)","")}`].filter(Boolean).join(" · ") : "";
+    h1+=`<th colspan="${s.length}" ${needSub&&s.length===1?'rowspan="2"':""}>${esc(c.title)}${meta?`<span class="m">${esc(meta)}</span>`:""}</th>`;
+    if(s.length>1) s.forEach(x=>h2+=`<th class="sub">${x}</th>`);
+  });
+  (merge? res.slice(0,-2) : res).forEach(d=>h1+=`<th rowspan="${needSub?2:1}" class="res">${esc(d.label)}</th>`);
+  if(merge){ h1+=`<th colspan="2" class="res">${esc(res[res.length-2].label)}</th>`; h2+=`<th class="sub res">Ø</th><th class="sub res">ger.</th>`; }
+  h1+="</tr>"; h2+="</tr>";
+  const rows=[]; const colG={}, resV={}; cols.forEach(c=>colG[c.id]=[]); res.forEach(d=>resV[d.key]=[]);
+  S.students.forEach((s,i)=>{
+    let r1=`<tr${i%2?' class="ev"':""}><td>${i+1}</td><td class="l">${esc(s.nachname)}</td><td class="l">${esc(s.vorname)}</td>`;
+    cols.forEach(c=>{ const o=cell(c,s.values[c.id]);
+      if(c.type==="points"&&st.showPoints) r1+=`<td>${o.pts==null?"":fmt(o.pts,Number.isInteger(o.pts)?0:1)}</td>`;
+      if(c.type!=="grade"&&st.showPct) r1+=`<td>${fmtPct(o.pct)}</td>`;
+      r1+=`<td><b>${o.bad?"?":fmtGradeCell(o.grade)}</b></td>`; if(o.grade!=null) colG[c.id].push(o.grade); });
+    const r=calcStudent(s);
+    res.forEach(d=>{ const t=d.get(r); r1+=`<td class="res">${t}</td>`; const n=num(t); if(n!=null&&!isNaN(n)) resV[d.key].push(n); });
+    rows.push(r1+"</tr>");
+  });
+  let avg="";
+  if(st.showAvg && S.students.length){
+    const mean=a=>a.length? a.reduce((x,y)=>x+y,0)/a.length : null;
+    avg=`<tr class="avg"><td></td><td class="l" colspan="2">Ø Klasse</td>`;
+    cols.forEach(c=>{ const n=sub(c).length; if(n>1) avg+=`<td colspan="${n-1}"></td>`; avg+=`<td>${fmtG(mean(colG[c.id]))}</td>`; });
+    res.forEach(d=>avg+=`<td class="res">${fmtG(mean(resV[d.key]))}</td>`); avg+="</tr>";
+  }
+  let legend="";
+  if(st.showLegend){
+    const tot=st.cats.reduce((a,c)=>a+weight(c.weight),0)||1;
+    const cats=st.cats.map(c=>`${esc(c.name)} ${fmt(weight(c.weight)/tot*100,0)} %`).join(", ");
+    const a=weight(st.hjW[0]), b=weight(st.hjW[1]), t=(a+b)||1;
+    legend=`<div class="legend">Gewichtung je Halbjahr: ${cats}.${m.view==="gesamt"?` Jahresnote: 1. HJ ${fmt(a/t*100,1)} %, 2. HJ ${fmt(b/t*100,1)} %.`:""} Notenschlüssel: ${[...st.key].sort((x,y)=>y.min-x.min).map(k=>`${String(k.grade).replace(".",",")} ab ${String(k.min).replace(".",",")} %`).join(" · ")}.</div>`;
+  }
+  const sign=st.showSign? `<div class="sign"><div>Datum</div><div>Unterschrift ${esc(m.teacher)}</div></div>`:"";
+  return {head, thead:h1+(needSub?h2:""), rows, avg, legend, sign};
+}
+function pageHTML(P, rows, last, no, total, widths){
+  const m=S.meta;
+  const foot=`<div class="sfoot"><span>${esc(m.mail)}</span><span>Stand: ${new Date().toLocaleDateString("de-DE")}</span><span>${no} von ${total}</span></div>`;
+  return `<div class="inner">${P.head}<table class="pt" style="font-size:${S.settings.font}pt${widths?`;table-layout:fixed;width:${widths.reduce((a,b)=>a+b,0)}px`:""}">${widths?`<colgroup>${widths.map(w=>`<col style="width:${w}px">`).join("")}</colgroup>`:""}<thead>${P.thead}</thead><tbody>${rows.join("")}${last?P.avg:""}</tbody></table>${last?P.legend+P.sign:""}</div>${foot}`;
+}
+/* Seiten automatisch füllen: so viele Zeilen wie passen, Rest auf der nächsten Seite (mit Kopf) */
+function paginate(P){
+  const box=$("sheets"), cls="sheet "+S.settings.orient+(S.settings.zebra?" zebra":"");
+  box.innerHTML=""; const tmp=document.createElement("div"); tmp.className=cls; box.appendChild(tmp);
+  const n=P.rows.length, pages=[]; let i=0, wide=false, widths=null;
+  while(true){
+    tmp.innerHTML=pageHTML(P, P.rows.slice(i), true, 1, 1);
+    const inner=tmp.querySelector(".inner"), ib=inner.getBoundingClientRect().bottom;
+    if(inner.scrollWidth>inner.clientWidth+1) wide=true;
+    // Spaltenbreiten aus der vollständigen Tabelle (alle Namen) merken -> auf allen Seiten gleich
+    if(i===0 && !widths){ const tr=tmp.querySelector("tbody tr:not(.avg)"); if(tr) widths=[...tr.children].map(td=>td.offsetWidth); }
+    const rem=n-i; let k=0;
+    for(const tr of tmp.querySelectorAll("tbody tr:not(.avg)")){ if(tr.getBoundingClientRect().bottom<=ib+0.5) k++; else break; }
+    const tailFits = inner.scrollHeight<=inner.clientHeight+1;
+    if(rem===0 || (k>=rem && tailFits)){ pages.push([i,rem,true]); break; }
+    const take = k>=rem? Math.max(1,rem-1) : Math.max(1,k);
+    if(take>=rem){ pages.push([i,rem,false]); pages.push([n,0,true]); break; }
+    pages.push([i,take,false]); i+=take;
+  }
+  box.innerHTML=pages.map((p,idx)=>`<div class="${cls}">${pageHTML(P, P.rows.slice(p[0],p[0]+p[1]), p[2], idx+1, pages.length, pages.length>1?widths:null)}</div>`).join("");
+  return {ok:!wide, wide, pages:pages.length};
+}
+let FIT={ok:true,pages:1};
+function renderPreview(){
+  const box=$("sheets");
+  { // Farbe mit Weiß mischen (druckt zuverlässiger als echte Transparenz)
+    const hc=S.settings.head||"#1f4e8c", a=(S.settings.headAlpha??100)/100, n=parseInt(hc.slice(1),16);
+    const ch=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*a+255*(1-a)));
+    box.style.setProperty("--head",`rgb(${ch.join(",")})`);
+    const L=0.299*ch[0]+0.587*ch[1]+0.114*ch[2]; box.style.setProperty("--headText", L>150?"#000":"#fff");
+    // Zeilen und Ergebnisspalten als helle Töne der Kopffarbe
+    const tint=t=>`rgb(${[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*t+255*(1-t))).join(",")})`;
+    box.style.setProperty("--zebra",tint(.13)); box.style.setProperty("--res",tint(.07)); box.style.setProperty("--resZebra",tint(.2)); }
+  DROP_CAT=false; FIT=paginate(buildParts());
+  if(S.settings.catMode==="auto" && S.meta.view!=="gesamt" && FIT.wide){ DROP_CAT=true; FIT=paginate(buildParts()); }
+  $("pageStyle").textContent=`@page { size: A4 ${S.settings.orient}; margin: 0; }`;
+  const img=box.querySelector("img"); if(img && !img.complete) img.onload=()=>renderPreview();
+  checkFit(); scalePreview();
+}
+function checkFit(){
+  const p=$("fitPill"), pg=FIT.pages>1? ` · ${FIT.pages} Seiten` : "";
+  if(FIT.ok){ p.className="pill ok"; p.textContent="✓ passt auf A4"+pg+(DROP_CAT?" (ohne Ø Schriftl./Mündl.)":""); }
+  else { p.className="pill bad"; p.textContent="✗ zu breit für A4"; }
+}
+function scalePreview(){
+  const host=$("printHost"); if(host.classList.contains("offscreen")){ $("scaler").style.transform=""; return; }
+  const box=$("sheets"), sh=box.querySelector(".sheet"); if(!sh) return; const avail=host.clientWidth-28, w=sh.offsetWidth, s=Math.min(1,avail/w);
+  $("scaler").style.transform=`scale(${s})`; $("scaler").style.width=w*s+"px"; $("scaler").style.height=box.offsetHeight*s+"px";
+}
+window.addEventListener("resize",scalePreview);
+$("bAutoFit").onclick=()=>{
+  // größte Schrift, die in der Breite passt – bei möglichst wenigen Seiten
+  const orig=S.settings.font, mode=S.settings.catMode;
+  const scan=(min)=>{ const r=[]; for(let f=12; f>=min; f-=0.5){ S.settings.font=f; renderPreview(); if(FIT.ok) r.push({f,pages:FIT.pages}); } return r; };
+  const pick=r=>{ if(!r.length) return null; const nice=r.filter(x=>x.f>=7), base=nice.length?nice:r; const mp=Math.min(...base.map(x=>x.pages)); return base.filter(x=>x.pages===mp)[0].f; };
+  let found=null;
+  if(mode==="auto" && S.meta.view!=="gesamt"){ S.settings.catMode="show"; found=pick(scan(7)); S.settings.catMode=mode; }
+  if(found==null) found=pick(scan(5));
+  S.settings.font = found ?? orig; renderPreview();
+  if(found==null) alertBox("Passt nicht",`<p>Auch mit 5 pt ist die Tabelle zu breit für ein A4-Blatt. ${fitTips()}</p>`);
+  else { $("sFont").value=found; markDirty(); toast(`Schriftgröße ${String(found).replace(".",",")} pt gewählt (${FIT.pages} ${FIT.pages>1?"Seiten":"Seite"})`); }
+};
+function fitTips(){ return `<ul style="margin:6px 0 0 18px;padding:0">
+  ${S.settings.orient==="portrait"?"<li>Querformat wählen</li>":""}
+  <li>Schriftgröße verkleinern („Größte passende Schrift wählen“)</li>
+  <li>Punkte und/oder Prozente im Ausdruck ausblenden</li>
+  <li>Ø Schriftlich / Ø Mündlich auf „nie zeigen“ stellen</li><li>Spalteninfos oder Legende ausblenden</li>
+  <li>Nur ein Halbjahr statt des gesamten Schuljahres drucken</li></ul>`; }
+async function doPrint(){
+  renderPreview();
+  if(!FIT.ok){ await alertBox("Zu breit für ein A4-Blatt",`<p>Die Tabelle ist zu breit für eine A4-Seite. Zu viele Namen sind kein Problem – sie laufen automatisch auf weitere Seiten. Bitte anpassen:</p>${fitTips()}`); return; }
+  const host=$("printHost"), was=host.classList.contains("offscreen");
+  host.classList.remove("offscreen"); $("scaler").style.transform="none";
+  const old=document.title; document.title=["Noten",S.meta.klasse,S.meta.fach,viewLabel()].filter(Boolean).join(" ").replace(/[^\p{L}\p{N} ._-]/gu,"");
+  setTimeout(()=>{ window.print(); document.title=old; if(was) host.classList.add("offscreen"); scalePreview(); },50);
+}
+$("bPdf").onclick=doPrint; $("bPdf2").onclick=doPrint;
+
+/* ================= Tabs ================= */
+$("viewSeg").addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(!b) return; $("mView").value=b.dataset.v; $("mView").dispatchEvent(new Event("change")); });
+function syncSeg(){ document.querySelectorAll("#viewSeg button").forEach(b=>b.classList.toggle("on", b.dataset.v===S.meta.view)); }
+$("tabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(!b) return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.id==="tab-"+b.dataset.tab));
+  $("printHost").classList.toggle("offscreen", b.dataset.tab!=="print"); renderPreview(); });
+
+/* ================= Speichern / Laden (AES-GCM) ================= */
+const enc=new TextEncoder(), dec=new TextDecoder();
+const b64=u=>{ let s=""; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); };
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt){ const base=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]); }
+async function packFile(pw, book=BOOK){
+  const payload=bookData(book), json=JSON.stringify(payload);
+  if(!pw) return JSON.stringify({format:"notenbuch",version:1,encrypted:false,data:payload});
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(pw,salt); const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(json)));
+  return JSON.stringify({format:"notenbuch",version:1,encrypted:true,kdf:"PBKDF2-SHA256-250000",salt:b64(salt),iv:b64(iv),data:b64(ct)});
+}
+async function unpackFile(text,pw){
+  const o=JSON.parse(text); if(o.format!=="notenbuch") throw new Error("format");
+  if(!o.encrypted) return o.data;
+  const key=await deriveKey(pw,unb64(o.salt));
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(o.iv)},key,unb64(o.data));
+  return JSON.parse(dec.decode(pt));
+}
+const cleanName = v => String(v||"").trim().replace(/\.(notenbuch|html?)$/i,"").replace(/[^\p{L}\p{N} ._-]+/gu,"_").trim();
+function targetName(){ const v=cleanName(BOOK.file); return v? v+".html" : suggestName(); }
+function updFilePh(){ $("mFile").placeholder = suggestName().replace(/\.html$/,"") + "  (Vorschlag)"; }
+function suggestName(){ if(BOOK.multi && BOOK.classes.length>1) return ("Notenbuch_"+S.meta.schuljahr.replace("/","-")).replace(/[^\p{L}\p{N}._-]+/gu,"_")+".html"; return suggestNameFor(S); }
+function suggestNameFor(S){ return (["Noten",S.meta.klasse,S.meta.fach,S.meta.schuljahr.replace("/","-")].filter(Boolean).join("_").replace(/[^\p{L}\p{N}._-]+/gu,"_"))+".html"; }
+
+async function saveDialog(defName, title="Speichern"){
+  const has=!!sessionPw;
+  const html=`<div class="f"><label>Dateiname</label><input id="sN" value="${esc(defName||targetName())}"></div>
+   <div class="f"><label>Passwort ${has?"(leer lassen = bisheriges Passwort behalten)":"(empfohlen)"}</label><input id="sP" type="password" autocomplete="new-password"></div>
+   <div class="f"><label>Passwort wiederholen</label><input id="sP2" type="password" autocomplete="new-password"></div>
+   <label class="chk"><input type="checkbox" id="sNo"> ohne Passwort speichern (unverschlüsselt)</label>
+   <div class="msg info">Wichtig: Ein vergessenes Passwort kann niemand zurücksetzen – die Datei bleibt dann verschlossen.</div><div id="sErr"></div>`;
+  let out=null;
+  const ok=await modal(title,html,[{label:"Abbrechen",value:false},{label:"Speichern",value:true,cls:"primary",check:bg=>{
+    const err=m=>{bg.querySelector("#sErr").innerHTML=`<div class="msg err">${m}</div>`;return false;};
+    let n=bg.querySelector("#sN").value.trim()||suggestName(); n=n.replace(/\.(notenbuch|html?)$/i,"")+".html";
+    const no=bg.querySelector("#sNo").checked, p=bg.querySelector("#sP").value, p2=bg.querySelector("#sP2").value;
+    if(no){ out={n,pw:null}; return true; }
+    if(!p && has){ out={n,pw:sessionPw}; return true; }
+    if(!p) return err("Bitte ein Passwort eingeben oder „ohne Passwort“ ankreuzen.");
+    if(p.length<4) return err("Das Passwort sollte mindestens 4 Zeichen haben.");
+    if(p!==p2) return err("Die Passwörter stimmen nicht überein.");
+    out={n,pw:p}; return true; }}]);
+  return ok? out : null;
+}
+async function save(asNew){
+  let target={n:targetName(),pw:sessionPw};
+  if(fileHandle && fileHandle.name!==target.n) fileHandle=null; // Name geändert -> neu speichern
+  if(asNew || !fileName){ target=await saveDialog(); if(!target) return; fileHandle=asNew?null:fileHandle; }
+  try{
+    const container=await packFile(target.pw);
+    if(!APP_SRC.includes(DATA_TAG)) throw new Error("Werkzeug-Quelltext nicht gefunden.");
+    const content=buildHtml(container);
+    if(window.showSaveFilePicker){
+      try{
+        if(!fileHandle || asNew) fileHandle=await window.showSaveFilePicker({suggestedName:target.n, types:[{description:"Notenbuch (HTML)",accept:{"text/html":[".html"]}}]});
+        const w=await fileHandle.createWritable(); await w.write(content); await w.close();
+        target.n=fileHandle.name;
+      }catch(e){ if(e.name==="AbortError") return; throw e; }
+    } else {
+      const blob=new Blob([content],{type:"text/html"}); const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download=target.n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    }
+    fileName=target.n; BOOK.file=cleanName(target.n); $("mFile").value=BOOK.file; sessionPw=target.pw; dirty=false; updateTitle();
+    toast(target.pw? "Verschlüsselt gespeichert ✓" : "Gespeichert (ohne Passwort) ✓");
+  }catch(e){ alertBox("Speichern fehlgeschlagen",`<p>${esc(e.message||e)}</p>`); }
+}
+$("bSave").onclick=()=>save(false); $("bSaveAs").onclick=()=>save(true);
+document.addEventListener("keydown",e=>{ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="s"){ e.preventDefault(); save(e.shiftKey); } });
+
+$("bOpen").onclick=async()=>{ if(dirty && !await confirmBox("Ungespeicherte Änderungen gehen verloren. Trotzdem eine andere Datei öffnen?","Öffnen")) return;
+  if(window.showOpenFilePicker){
+    try{ const [h]=await window.showOpenFilePicker({types:[{description:"Notenbuch",accept:{"text/html":[".html",".htm"],"application/json":[".notenbuch",".json"]}}]}); const f=await h.getFile(); await openText(await f.text(), f.name, h); }
+    catch(e){ if(e.name!=="AbortError") alertBox("Fehler",`<p>${esc(e.message)}</p>`); }
+  } else $("fileIn").click(); };
+$("fileIn").onchange=async()=>{ const f=$("fileIn").files[0]; $("fileIn").value=""; if(f) await openText(await f.text(), f.name, null); };
+async function openText(text,name,handle){
+  if(/^\s*</.test(text)){ // gespeicherte HTML-Klassendatei: Daten aus dem eingebetteten Block lesen
+    const el=new DOMParser().parseFromString(text,"text/html").getElementById("nbData");
+    text = el? el.textContent.trim() : "";
+    if(!text){ alertBox("Keine Klassendaten","<p>Diese HTML-Datei enthält keine gespeicherte Klasse.</p>"); return; } }
+  let o; try{ o=JSON.parse(text); }catch(e){ alertBox("Datei nicht lesbar","<p>Das ist keine Notenbuch-Datei.</p>"); return; }
+  if(o.format!=="notenbuch"){ alertBox("Datei nicht lesbar","<p>Das ist keine Notenbuch-Datei.</p>"); return; }
+  let data=null, pw=null;
+  if(o.encrypted){
+    const ok=await modal("Passwort eingeben",`<p class="hint" style="margin-top:0">${esc(name)} ist verschlüsselt.</p><div class="f"><input id="oP" type="password" autocomplete="current-password" placeholder="Passwort"></div><div id="oErr"></div>`,
+      [{label:"Abbrechen",value:false},{label:"Öffnen",value:true,cls:"primary",check:async bg=>{
+        const p=bg.querySelector("#oP").value;
+        try{ data=await unpackFile(text,p); pw=p; return true; }
+        catch(e){ bg.querySelector("#oErr").innerHTML=`<div class="msg err">Falsches Passwort.</div>`; bg.querySelector("#oP").select(); return false; } }}]);
+    if(!ok) return;
+  } else data=o.data;
+  BOOK=toBook(data); BOOK.file=cleanName(name); S=BOOK.classes[BOOK.active]; fileName=name; fileHandle=handle; sessionPw=pw; dirty=false; refreshAll(); toast("Geöffnet: "+name);
+}
+function migrate(d){ const def=defaultState();
+  if(!(d.version>=2) && d.columns){
+    const groups={}; d.columns.forEach(c=>{ (groups[c.hj+"|"+c.cat]=groups[c.hj+"|"+c.cat]||[]).push(c); });
+    Object.values(groups).forEach(g=>{ const ws=g.map(c=>weight(c.weight)||1), tot=ws.reduce((a,b)=>a+b,0);
+      const equal=ws.every(w=>w===ws[0]); g.forEach((c,i)=>{ c.weight = equal? "" : String(Math.round(ws[i]/tot*1000)/10); }); });
+    d.version=2; }
+  if(d.settings && d.settings.catMode==null && d.settings.showCat===false) d.settings.catMode="hide"; d.meta={...def.meta,...d.meta}; d.settings={...def.settings,...d.settings};
+  d.columns=d.columns||[]; d.students=(d.students||[]).map(s=>({values:{},...s})); d.logo=d.logo||""; d.format="notenbuch"; return d; }
+
+function makeClass(mode){
+  const n=defaultState();
+  if(mode==="struct"){ n.settings=JSON.parse(JSON.stringify(S.settings)); n.columns=S.columns.map(c=>({...c})); n.meta.fach=S.meta.fach; n.meta.schuljahr=S.meta.schuljahr; n.meta.view=S.meta.view; n.logo=S.logo; }
+  return n;
+}
+async function newClass(){
+  const multi=BOOK.multi;
+  let sep=false;
+  const r=await modal("Neue Klasse",`<p>Wie soll die neue Klasse angelegt werden?</p>
+    <p class="hint">„Gleicher Aufbau“ übernimmt Spalten, Gewichtung, Notenschlüssel und Druckeinstellungen – ohne Schüler/innen und Noten. Praktisch für Parallelklassen.</p>
+    ${multi?'<label class="chk" style="margin-top:8px"><input type="checkbox" id="nSep"> als eigene, neue Datei anlegen (statt in dieser Datei)</label>':""}`,
+    [{label:"Abbrechen",value:null},{label:"Leer beginnen",value:"empty",check:bg=>{sep=!!bg.querySelector("#nSep")?.checked;return true;}},{label:"Gleicher Aufbau",value:"struct",cls:"primary",check:bg=>{sep=!!bg.querySelector("#nSep")?.checked;return true;}}]);
+  if(!r) return;
+  const n=makeClass(r);
+  if(multi && !sep){ BOOK.classes.push(n); markDirty(); switchClass(BOOK.classes.length-1); setTimeout(()=>$("mKlasse").focus(),50); return; }
+  if(dirty && !await confirmBox("Ungespeicherte Änderungen gehen verloren.","Trotzdem neu")) return;
+  S=n; BOOK={multi, file:"", active:0, classes:[S]};
+  fileName=""; fileHandle=null; sessionPw=null; dirty=false; refreshAll();
+}
+$("bNew").onclick=newClass;
+function switchClass(i){ BOOK.active=i; S=BOOK.classes[i]; refreshAll(); }
+function classLabel(c){ return c.meta.klasse.trim()||"Ohne Namen"; }
+function renderChips(){
+  const el=$("chips"); el.hidden=!BOOK.multi; if(!BOOK.multi){ el.innerHTML=""; return; }
+  el.innerHTML=BOOK.classes.map((c,i)=>`<button class="chip${i===BOOK.active?" on":""}" data-ci="${i}">${esc(classLabel(c))}<small>${esc(c.meta.fach||"–")}</small></button>`).join("")+
+    `<button class="ib" id="cAdd" title="Klasse hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Klasse</button><span class="sp"></span>
+     <button class="ib" id="cExp" title="Aktive Klasse als eigene Datei speichern"><svg class="ic"><use href="#i-export"/></svg>Als eigene Datei</button>
+     <button class="ib danger" id="cDel" title="Aktive Klasse löschen"><svg class="ic"><use href="#i-trash"/></svg>Löschen</button>`;
+}
+$("chips").addEventListener("click",async e=>{
+  const ch=e.target.closest("[data-ci]"); if(ch){ const i=+ch.dataset.ci; if(i!==BOOK.active) switchClass(i); return; }
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.id==="cAdd") newClass();
+  if(b.id==="cDel"){
+    if(BOOK.classes.length<=1){ alertBox("Hinweis","<p>Die letzte Klasse einer Datei kann nicht gelöscht werden.</p>"); return; }
+    if(!await confirmBox(`Klasse „${classLabel(S)}“ mit allen Schüler/innen und Noten aus dieser Datei löschen?`,"Löschen")) return;
+    BOOK.classes.splice(BOOK.active,1); markDirty(); switchClass(Math.max(0,BOOK.active-1));
+  }
+  if(b.id==="cExp") exportClass();
+});
+async function exportClass(){
+  const out=await saveDialog(suggestNameFor(S), `„${classLabel(S)}“ als eigene Datei`); if(!out) return;
+  try{
+    const content=buildHtml(await packFile(out.pw, {multi:false, file:cleanName(out.n), active:0, classes:[S]}));
+    if(window.showSaveFilePicker){
+      try{ const h=await window.showSaveFilePicker({suggestedName:out.n, types:[{description:"Notenbuch (HTML)",accept:{"text/html":[".html"]}}]});
+        const w=await h.createWritable(); await w.write(content); await w.close(); }
+      catch(e){ if(e.name==="AbortError") return; throw e; }
+    } else { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type:"text/html"})); a.download=out.n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+    toast("Klasse als eigene Datei gespeichert ✓");
+  }catch(e){ alertBox("Export fehlgeschlagen",`<p>${esc(e.message||e)}</p>`); }
+}
+$("tMulti").onchange=()=>{
+  if(!$("tMulti").checked && BOOK.classes.length>1){ $("tMulti").checked=true;
+    alertBox("Noch mehrere Klassen in der Datei",`<p>Diese Datei enthält ${BOOK.classes.length} Klassen. Bitte zuerst überzählige Klassen als eigene Datei speichern und hier löschen, bis nur noch eine übrig ist.</p>`); return; }
+  BOOK.multi=$("tMulti").checked; markDirty(); renderChips(); updFilePh(); updateTitle();
+  if(BOOK.multi) toast("Klassenleiste in der Notentabelle eingeblendet");
+};
+
+/* CSV-Export (Excel, deutsch) */
+$("bCsv").onclick=()=>{
+  const cols=visCols(), res=resultDefs(), q=v=>{ v=String(v??""); return /[;"\n]/.test(v)? `"${v.replace(/"/g,'""')}"` : v; };
+  const head=["Nr.","Nachname","Vorname"];
+  cols.forEach(c=>{ if(c.type==="points") head.push(c.title+" Punkte"); if(c.type!=="grade") head.push(c.title+" %"); head.push(c.title+" Note"); });
+  res.forEach(d=>head.push(d.label));
+  const rows=[head];
+  S.students.forEach((s,i)=>{ const r=[i+1,s.nachname,s.vorname];
+    cols.forEach(c=>{ const o=cell(c,s.values[c.id]); if(c.type==="points") r.push(o.pts==null?"":String(o.pts).replace(".",",")); if(c.type!=="grade") r.push(o.pct==null?"":fmt(o.pct,1)); r.push(o.grade==null?"":fmt(o.grade,2)); });
+    const cr=calcStudent(s); res.forEach(d=>r.push(d.get(cr))); rows.push(r); });
+  const csv="﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download=suggestName().replace(/\.html$/,"_"+S.meta.view+".csv"); document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* ================= Allgemein ================= */
+function markDirty(){ if(!dirty){ dirty=true; updateTitle(); } }
+function updateTitle(){ $("fname").innerHTML = (fileName? esc(fileName) : "Neue Datei (nicht gespeichert)") + (BOOK.multi?` · ${BOOK.classes.length} ${BOOK.classes.length===1?"Klasse":"Klassen"}`:"") + (dirty?' <span class="dirty">● geändert</span>':"") + (sessionPw?' <svg class="ic" aria-label="verschlüsselt"><use href="#i-lock"/></svg>':""); }
+window.addEventListener("beforeunload",e=>{ if(dirty){ e.preventDefault(); e.returnValue=""; } });
+function refreshAll(){ bindSettings(); renderChips(); renderEditor(); renderPreview(); updateTitle(); }
+
+refreshAll();
+{ const raw=$("nbData").textContent.trim();
+  if(raw){ const nm=decodeURIComponent(location.pathname.split("/").pop()||"Klasse.html"); openText(raw, nm, null); } }
+</script>
+</body>
+</html>
