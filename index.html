@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notenbuch</title>
@@ -177,6 +175,11 @@ main{padding:18px 20px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .ib{display:inline-flex;align-items:center;gap:7px;padding:7px 12px}
 .ib .ic{width:17px;height:17px}
+@media print{
+  #printHost,#printHost.offscreen{padding:0!important;margin:0!important}
+  .content{margin:0!important;min-height:0!important}
+  .side{display:none!important}
+}
 @media (max-width:900px){
   .side{width:62px;padding:12px 8px}
   .side .lbl,.side .grp,.side .fname{display:none}
@@ -283,10 +286,12 @@ main{padding:18px 20px}
 
       <div class="card">
         <h2>Notenschlüssel (Prozent → Note)</h2>
+        <div style="margin-bottom:10px"><label>Notensystem</label>
+          <select id="sScale"><option value="noten">Noten 1–6 (IHK-Schlüssel)</option><option value="punkte">Notenpunkte 15–0 (Abitur)</option></select></div>
         <table class="simple" id="keyTable"></table>
         <div class="toolbar" style="margin-top:8px">
           <button id="bAddKey">+ Stufe</button>
-          <button id="bIhk">IHK-Standard wiederherstellen</button>
+          <button id="bIhk">Standard wiederherstellen</button>
         </div>
         <div class="row" style="margin-top:6px">
           <div><label>Prozente vor dem Vergleich</label>
@@ -296,7 +301,7 @@ main{padding:18px 20px}
               <option value="exact">nicht runden</option>
             </select></div>
         </div>
-        <p class="hint">IHK-Standard: 100–92 % = 1, 91–81 = 2, 80–67 = 3, 66–50 = 4, 49–30 = 5, 29–0 = 6. Für feinere Stufen einfach Zeilen mit z. B. Note 1,3 ergänzen.</p>
+        <p class="hint" id="keyHint"></p>
       </div>
 
       <div class="card">
@@ -304,7 +309,7 @@ main{padding:18px 20px}
         <div class="row">
           <div><label>Nachkommastellen</label>
             <select id="sDec"><option value="1">1</option><option value="2">2</option></select></div>
-          <div><label>Zur schlechteren Note runden ab</label>
+          <div><label id="sRoundL">Zur schlechteren Note runden ab</label>
             <select id="sRound"><option value="0.5">x,50</option><option value="0.51">x,51</option><option value="0.6">x,60</option></select></div>
           <div><label>Wert für „+“ / „−“</label>
             <select id="sPM"><option value="0.3">0,3 (2+ = 1,7)</option><option value="0.25">0,25 (2+ = 1,75)</option></select></div>
@@ -393,6 +398,11 @@ const DATA_TAG = '<script id="nbData" type="application/json"></'+'script>';
 /* ================= Grunddaten ================= */
 const KINDS = ["Klausur","Mündlich","Portfolio","Präsentation","Test","Lernsituation"];
 const IHK = [{min:92,grade:1},{min:81,grade:2},{min:67,grade:3},{min:50,grade:4},{min:30,grade:5},{min:0,grade:6}];
+/* Abitur-Bewertungsskala Niedersachsen (Notenpunkte 15–0) */
+const ABI = [[95,15],[90,14],[85,13],[80,12],[75,11],[70,10],[65,9],[60,8],[55,7],[50,6],[45,5],[40,4],[33,3],[27,2],[20,1],[0,0]].map(([min,grade])=>({min,grade}));
+const isNP = () => S.settings.scale==="punkte";
+const GMIN = () => isNP()? 0 : 1, GMAX = () => isNP()? 15 : 6;
+const GL = () => isNP()? "NP" : "Note";
 const uid = () => Math.random().toString(36).slice(2,9);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -411,7 +421,7 @@ function defaultState(){
     settings:{
       hjW:["1/3","2/3"],
       cats:[{id:cS,name:"Schriftlich",weight:"60"},{id:cM,name:"Mündlich",weight:"40"}],
-      key: IHK.map(k=>({...k})), pctRound:"round",
+      key: IHK.map(k=>({...k})), pctRound:"round", scale:"noten",
       dec:2, roundAt:0.5, pm:0.3,
       showPoints:true, showPct:true, showMeta:true, catMode:"auto", showHJ:true, showRounded:true, showAvg:true, showLegend:true, showSign:false, zebra:true, head: LS.get("nb_head") || "#1f4e8c", headAlpha: +(LS.get("nb_headAlpha") || 100),
       orient:"landscape", font:9
@@ -444,12 +454,14 @@ function weight(s){ s=String(s??"").trim().replace(/,/g,".").replace("%",""); if
   const n=Number(s); return isFinite(n)&&n>0 ? n : 0; }
 function parseGrade(s){
   if(s==null) return null; s=String(s).trim(); if(!s) return null;
+  if(isNP()){ const n=num(s); return (n>=0 && n<=15)? n : NaN; }
   const m=s.match(/^([1-6])\s*([+\-–])$/);
   if(m){ const b=+m[1], d=S.settings.pm; return Math.min(6,Math.max(1, m[2]==="+"? b-d : b+d)); }
   const n=num(s); return (n>=1 && n<=6)? n : NaN;
 }
+function roundPct(p){ const r=S.settings.pctRound; return r==="round"? Math.round(p+1e-9) : r==="floor"? Math.floor(p+1e-9) : p; }
 function gradeFromPct(p){
-  const r=S.settings.pctRound; const q = r==="round"? Math.round(p) : r==="floor"? Math.floor(p) : p;
+  const q=roundPct(p);
   const key=[...S.settings.key].filter(k=>isFinite(+k.min)&&isFinite(+k.grade)).sort((a,b)=>b.min-a.min);
   for(const k of key) if(q >= +k.min) return +k.grade;
   return key.length? +key[key.length-1].grade : NaN;
@@ -459,10 +471,10 @@ function cell(col, raw){
   const o={pts:null,pct:null,grade:null,bad:false};
   if(col.type==="points"){ const v=num(raw); if(v===null) return o;
     if(isNaN(v)||v<0||!(col.max>0)){o.bad=true;return o;} // Bonuspunkte über max. erlaubt
-    o.pts=v; o.pct=Math.round(v/col.max*1e6)/1e4; o.grade=gradeFromPct(o.pct); }
+    o.pts=v; o.pct=roundPct(Math.round(v/col.max*1e6)/1e4); o.grade=gradeFromPct(o.pct); }
   else if(col.type==="percent"){ const v=num(raw); if(v===null) return o;
     if(isNaN(v)||v<0){o.bad=true;return o;} // über 100 % erlaubt (Bonus) -> Note 1
-    o.pct=v; o.grade=gradeFromPct(v); }
+    o.pct=roundPct(v); o.grade=gradeFromPct(v); }
   else { const g=parseGrade(raw); if(g===null) return o; if(isNaN(g)){o.bad=true;return o;} o.grade=g; }
   return o;
 }
@@ -494,7 +506,7 @@ function calcStudent(st){
   r.final = v==="hj1"? r.hj[1] : v==="hj2"? r.hj[2] : wavg([[r.hj[1],weight(S.settings.hjW[0])],[r.hj[2],weight(S.settings.hjW[1])]]);
   return r;
 }
-function roundGrade(g){ if(g==null) return null; const f=Math.floor(g); return (g-f) >= S.settings.roundAt-1e-9 ? Math.min(6,f+1) : Math.max(1,f); }
+function roundGrade(g){ if(g==null) return null; const f=Math.floor(g); return (g-f) >= S.settings.roundAt-1e-9 ? Math.min(GMAX(),f+1) : Math.max(GMIN(),f); }
 function fmt(n,d){ if(n==null||!isFinite(n)) return ""; return n.toFixed(d).replace(".",","); }
 const fmtG = g => fmt(g, S.settings.dec);
 function fmtGradeCell(g){ if(g==null) return ""; return Number.isInteger(g)? String(g) : fmt(g,S.settings.dec===1?1:2).replace(/0$/,""); }
@@ -530,9 +542,9 @@ function renderEditor(){ syncSeg();
     const span = c.type==="points"?3 : c.type==="percent"?2 : 1;
     const meta = [c.date, c.type==="points"?`max. ${fmt(c.max,Number.isInteger(c.max)?0:1)} P.`:typeName(c.type), `${c.hj}. HJ`, catName(c.cat), shareLabel(c)].filter(Boolean).join(" · ");
     h1+=`<th colspan="${span}" class="colhead" data-edit="${c.id}"><button class="mv" data-mv="${c.id}" data-d="-1" title="nach links">◀</button><span class="t">${esc(c.title)}</span><button class="mv" data-mv="${c.id}" data-d="1" title="nach rechts">▶</button><div class="m">${esc(meta)}</div></th>`;
-    if(c.type==="points") h2+=`<th>Punkte</th><th>%</th><th>Note</th>`;
-    else if(c.type==="percent") h2+=`<th>%</th><th>Note</th>`;
-    else h2+=`<th>Note</th>`;
+    if(c.type==="points") h2+=`<th>Punkte</th><th>%</th><th>${GL()}</th>`;
+    else if(c.type==="percent") h2+=`<th>%</th><th>${GL()}</th>`;
+    else h2+=`<th>${GL()}</th>`;
   });
   const merge = res.length>=2 && res[res.length-1].key==="round" && res[res.length-2].key==="final";
   (merge? res.slice(0,-2) : res).forEach(d=>{ h1+=`<th rowspan="2" class="res">${esc(d.label)}</th>`; });
@@ -755,7 +767,7 @@ function bindSettings(){
   $("mKlasse").value=m.klasse; $("mFach").value=m.fach; $("mJahr").value=m.schuljahr; $("mView").value=m.view; $("mInfo").value=m.info; $("mFile").value=BOOK.file||""; $("tMulti").checked=BOOK.multi; updFilePh();
   $("mTeacher").value=m.teacher; $("mMail").value=m.mail;
   $("w1").value=st.hjW[0]; $("w2").value=st.hjW[1];
-  $("sPctRound").value=st.pctRound; $("sDec").value=String(st.dec); $("sRound").value=String(st.roundAt); $("sPM").value=String(st.pm);
+  scaleTexts(); $("sPctRound").value=st.pctRound; $("sDec").value=String(st.dec); $("sRound").value=String(st.roundAt); $("sPM").value=String(st.pm);
   $("sOrient").value=st.orient; $("sHead").value=st.head||"#1f4e8c"; $("sAlpha").value=st.headAlpha??100; $("sAlphaV").textContent=(st.headAlpha??100)+" %"; $("sCatMode").value=st.catMode; $("sFont").value=st.font;
   const tg={tPoints:"showPoints",tPct:"showPct",tMeta:"showMeta",tHJ:"showHJ",tRounded:"showRounded",tAvg:"showAvg",tLegend:"showLegend",tSign:"showSign",tZebra:"zebra"};
   for(const k in tg) $(k).checked=!!st[tg[k]];
@@ -782,7 +794,7 @@ $("bAddCat").onclick=()=>{ S.settings.cats.push({id:uid(),name:"Sonstige",weight
 
 function renderKey(){
   const k=[...S.settings.key].sort((a,b)=>b.min-a.min); S.settings.key=k;
-  $("keyTable").innerHTML=`<tr><th>Note</th><th>ab … %</th><th>Bereich</th><th></th></tr>`+k.map((r,i)=>{
+  $("keyTable").innerHTML=`<tr><th>${isNP()?"Punkte":"Note"}</th><th>ab … %</th><th>Bereich</th><th></th></tr>`+k.map((r,i)=>{
     const hi = i===0? 100 : (+k[i-1].min - 1);
     return `<tr><td><input data-k="${i}" data-f="grade" value="${String(r.grade).replace(".",",")}" style="width:60px"></td><td><input data-k="${i}" data-f="min" value="${String(r.min).replace(".",",")}" style="width:70px"></td><td class="share">${fmt(+r.min,Number.isInteger(+r.min)?0:1)} – ${fmt(hi,Number.isInteger(hi)?0:1)} %</td><td><button class="rowbtn" data-delk="${i}">✕</button></td></tr>`;}).join("");
 }
@@ -790,7 +802,21 @@ $("keyTable").addEventListener("change",e=>{ const i=e.target.dataset.k; if(i==n
   S.settings.key[+i][e.target.dataset.f]=v; renderKey(); markDirty(); updateComputed(); });
 $("keyTable").addEventListener("click",e=>{ const i=e.target.dataset.delk; if(i==null) return; if(S.settings.key.length<=1) return; S.settings.key.splice(+i,1); renderKey(); markDirty(); updateComputed(); });
 $("bAddKey").onclick=()=>{ S.settings.key.push({min:0,grade:6}); renderKey(); markDirty(); };
-$("bIhk").onclick=()=>{ S.settings.key=IHK.map(k=>({...k})); renderKey(); markDirty(); updateComputed(); toast("IHK-Schlüssel wiederhergestellt"); };
+$("bIhk").onclick=()=>{ S.settings.key=(isNP()?ABI:IHK).map(k=>({...k})); renderKey(); markDirty(); updateComputed(); toast(isNP()?"Abitur-Schlüssel wiederhergestellt":"IHK-Schlüssel wiederhergestellt"); };
+function scaleTexts(){
+  $("sScale").value=S.settings.scale;
+  $("keyHint").textContent = isNP()
+    ? "Abitur-Bewertungsskala (Niedersachsen): ab 95 % = 15 Punkte, 90 = 14, 85 = 13, 80 = 12, 75 = 11, 70 = 10, 65 = 9, 60 = 8, 55 = 7, 50 = 6, 45 = 5, 40 = 4, 33 = 3, 27 = 2, 20 = 1, darunter 0. Direkt eingetragene Noten als Punkte 0–15."
+    : "IHK-Standard: 100–92 % = 1, 91–81 = 2, 80–67 = 3, 66–50 = 4, 49–30 = 5, 29–0 = 6. Für feinere Stufen einfach Zeilen mit z. B. Note 1,3 ergänzen.";
+  $("sRoundL").textContent = isNP()? "Auf den nächsten Punkt aufrunden ab" : "Zur schlechteren Note runden ab";
+}
+$("sScale").onchange=async()=>{
+  const v=$("sScale").value; if(v===S.settings.scale) return;
+  const hasGrades=S.students.some(st=>S.columns.some(c=>c.type==="grade" && (st.values[c.id]??"")!==""));
+  if(hasGrades && !await confirmBox("Direkt eingetragene Noten (z. B. mündlich) werden nicht umgerechnet und gelten danach im neuen System – bitte prüfen. Notensystem trotzdem wechseln?","Wechseln")){ $("sScale").value=S.settings.scale; return; }
+  S.settings.scale=v; S.settings.key=(v==="punkte"?ABI:IHK).map(k=>({...k}));
+  scaleTexts(); renderKey(); markDirty(); renderEditor(); toast(v==="punkte"?"Notenpunkte 15–0 (Abitur) aktiv":"Noten 1–6 (IHK) aktiv");
+};
 
 $("presetMathe").onclick=()=>{ S.settings.hjW=["1/3","2/3"]; applyCatPreset([["Schriftlich","60"],["Mündlich","40"]]); toast("Mathe-Gewichtung gesetzt"); };
 $("presetBau").onclick=()=>{ applyCatPreset([["Schriftlich","50"],["Mündlich","50"]]); toast("Bautechnik-Gewichtung 50/50 gesetzt"); };
@@ -853,7 +879,7 @@ function buildParts(){
       <div><b>Schuljahr:</b> ${esc(m.schuljahr)} &nbsp;·&nbsp; ${esc(viewLabel())}</div>
     </div>${S.logo?`<img src="${S.logo}" alt="Logo">`:""}</div>
     <div class="stitle"><span class="gb"></span><span class="tx">Notenübersicht – ${esc(viewLabel())}${m.info?` <span class="sub">· ${esc(m.info)}</span>`:""}</span></div>`;
-  const sub=c=>{ const a=[]; if(c.type==="points"&&st.showPoints) a.push("P."); if(c.type!=="grade"&&st.showPct) a.push("%"); a.push("Note"); return a; };
+  const sub=c=>{ const a=[]; if(c.type==="points"&&st.showPoints) a.push("P."); if(c.type!=="grade"&&st.showPct) a.push("%"); a.push(GL()); return a; };
   const merge = res.length>=2 && res[res.length-1].key==="round" && res[res.length-2].key==="final";
   const needSub = cols.some(c=>sub(c).length>1) || merge;
   let h1=`<tr><th rowspan="${needSub?2:1}">Nr.</th><th rowspan="${needSub?2:1}">Nachname</th><th rowspan="${needSub?2:1}">Vorname</th>`, h2="<tr>";
