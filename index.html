@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notenbuch</title>
@@ -135,6 +133,46 @@ table.simple input{width:90px}
   .sheet{box-shadow:none;margin:0!important;break-after:page;page-break-after:always}
   .sheet:last-child{break-after:auto;page-break-after:auto}
 }
+/* ---- Portfolio & individuelle Gewichtung ---- */
+.pfb{min-width:74px;padding:3px 8px;font-size:12.5px;color:var(--green);border-style:dashed}
+.pfb.done{border-style:solid;font-weight:600;color:var(--text)}
+table.ed td.iw{position:relative;background:#fff6e0}
+table.ed td.iw::after{content:attr(data-iw);position:absolute;top:1px;right:2px;font-size:9px;color:#a06a00;font-weight:600}
+.iwMenu{position:fixed;z-index:150;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px;width:230px}
+.iwMenu b{display:block;font-size:12px;margin:2px 4px 6px}
+.iwMenu button{display:block;width:100%;text-align:left;border:none;background:none;padding:6px 8px;border-radius:8px}
+.iwMenu button:hover{background:var(--green-l)}
+.iwMenu button.on{font-weight:600;color:var(--green)}
+.iwMenu .hint{margin:6px 4px 0}
+.modal.wide{width:min(900px,96vw)}
+.pfHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pfHead .nm{flex:1}.pfHead .nm b{font-size:17px;display:block}.pfHead .nm small{color:var(--muted)}
+.pfCrit{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.pfT{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px}.pfT span{color:var(--muted);font-weight:400;font-size:12.5px}
+.pfLv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pfLv button{text-align:left;padding:6px 8px;border-radius:10px;font-size:12px;line-height:1.3;display:flex;gap:7px;align-items:flex-start}
+.pfLv button b{font-size:16px;line-height:1}
+.pfLv button.on{background:var(--green);border-color:var(--green);color:#fff}
+.pfChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pfChips button{font-size:12px;padding:4px 9px;border-radius:14px;background:#f3f5f2;text-align:left}
+.pfChips button.used{opacity:.5}
+.pfCorr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px}
+.pfCorr button{padding:4px 10px}.pfCorr button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.pfRes{background:var(--green-l);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+#pfTxt{width:100%;min-height:60px;line-height:1.45}
+.fbText{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfcfa;line-height:1.55;font-size:14px}
+.fbText p{margin:0 0 8px}.fbText p:last-child{margin:0}
+.fbText .sn{cursor:pointer;border-radius:5px;padding:1px 2px}
+.fbText .sn:hover{background:#fde8e6;text-decoration:line-through;text-decoration-color:var(--red)}
+.fbText .sn.off{color:#a9aea9;text-decoration:line-through}
+.fbText .sn.off:hover{background:var(--green-l);text-decoration:none;color:var(--text)}
+#fbHost{display:none}
+@media print{
+  body.fbmode #printHost{display:none!important}
+  body.fbmode #fbHost{display:block!important}
+}
+.fb .box{border:.5pt solid #c4c4c4;border-radius:2mm;padding:3mm;font-size:10pt;line-height:1.5;white-space:pre-wrap;min-height:40mm}
+.fb table.pt td{white-space:normal}
 /* ---- Klassenleiste (mehrere Klassen) ---- */
 .chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;padding:6px;background:#fff;border:1px solid #e3e6e1;border-radius:14px}
 .chip{display:inline-flex;flex-direction:column;align-items:flex-start;border:1px solid transparent;background:#f1f3f0;border-radius:10px;padding:5px 12px;line-height:1.2}
@@ -142,6 +180,13 @@ table.simple input{width:90px}
 .chip.on{background:var(--side,#2f4a3c);color:#fff}
 .chip.on small{color:rgba(255,255,255,.75)}
 .chips .sp{flex:1}
+.chips[hidden]{display:none}
+.hb{display:none!important}
+.recent{display:flex;flex-direction:column;gap:6px}
+.rItem{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.rItem:hover{border-color:var(--green);background:var(--green-l)}
+.rItem .ic{color:var(--green)}
+.rItem .rT{flex:1;min-width:0}.rItem .rT b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rItem .rT small{color:var(--muted)}
 .chips .ib{padding:6px 10px}
 /* ---- Seitenleiste & modernes Layout ---- */
 :root{--side:#2f4a3c}
@@ -254,7 +299,7 @@ main{padding:18px 20px}
       </div>
     </div>
     <div class="tablewrap" id="edWrap"></div>
-    <p class="hint">Spaltenkopf anklicken = Spalte bearbeiten (Art, Punkte, Halbjahr, Kategorie, Gewicht). Enter springt eine Zeile tiefer. Noten auch als „2+“ / „2-“ (= 1,7 / 2,3). Leere Felder zählen nicht mit. Bonuspunkte über die Höchstpunktzahl (über 100 %) sind erlaubt und ergeben eine 1.</p>
+    <p class="hint">Spaltenkopf anklicken = Spalte bearbeiten (Art, Punkte, Halbjahr, Kategorie, Gewicht). <b>Rechtsklick auf ein Notenfeld</b> = individuelle Gewichtung für diese Person (z. B. später eingestiegen). Enter springt eine Zeile tiefer. Noten auch als „2+“ / „2-“ (= 1,7 / 2,3). Leere Felder zählen nicht mit. Bonuspunkte über die Höchstpunktzahl (über 100 %) sind erlaubt und ergeben eine 1.</p>
   </section>
 
   <!-- TAB: Einstellungen -->
@@ -387,7 +432,9 @@ main{padding:18px 20px}
 </main>
 
 <div id="printHost" class="offscreen"><div class="scaler" id="scaler"><div id="sheets"></div></div></div>
+<div id="fbHost"></div>
 </div><!-- /content -->
+<div id="iwMenu" class="iwMenu" hidden></div>
 <div class="toast" id="toast"></div>
 
 <script id="nbData" type="application/json"></script>
@@ -399,6 +446,55 @@ const buildHtml = container => APP_SRC.replace(DATA_TAG, ()=>'<script id="nbData
 const DATA_TAG = '<script id="nbData" type="application/json"></'+'script>';
 /* ================= Grunddaten ================= */
 const KINDS = ["Klausur","Mündlich","Portfolio","Präsentation","Test","Lernsituation"];
+/* Bewertungsraster Fachgespräch / Portfolio (Punkte 4 = beste Stufe) */
+const PF_DEFAULT = {corrAll:0, crit:[
+ {id:"fw", name:"Fachwissen", weight:40, lv:{
+   4:{d:"Sicheres Fachwissen, präzise Fachbegriffe", c:["Du verfügst über ein sicheres Fachwissen und verwendest Fachbegriffe präzise.", "Deine fachlichen Erläuterungen waren durchgehend korrekt und genau.", "Fachliche Rückfragen konntest du sicher beantworten."]},
+   3:{d:"Überwiegend richtige Darstellungen", c:["Deine fachlichen Darstellungen waren überwiegend richtig.", "Viele Fachbegriffe nutzt du sicher, an einzelnen Stellen fehlte noch die Präzision.", "Kleinere fachliche Ungenauigkeiten konntest du auf Nachfrage selbst korrigieren."]},
+   2:{d:"Teilweise Unsicherheit", c:["Bei einigen fachlichen Inhalten zeigten sich Unsicherheiten.", "Fachbegriffe hast du teilweise ungenau oder falsch verwendet.", "Wiederhole die Grundlagen zu diesem Thema noch einmal gezielt."]},
+   1:{d:"Große fachliche Lücken", c:["Im Fachgespräch wurden große fachliche Lücken deutlich.", "Grundlegende Fachbegriffe konntest du noch nicht sicher erklären.", "Arbeite die Inhalte des Lernfelds mit deinen Unterlagen noch einmal gründlich nach."]}}},
+ {id:"vb", name:"Verständnis und Begründung", weight:30, lv:{
+   4:{d:"Kann Entscheidungen fachlich begründen und auf Beispiele übertragen", c:["Du konntest deine Entscheidungen fachlich überzeugend begründen.", "Das Gelernte hast du sicher auf neue Beispiele übertragen.", "Zusammenhänge hast du selbstständig und schlüssig erklärt."]},
+   3:{d:"Begründungen überwiegend nachvollziehbar", c:["Deine Begründungen waren überwiegend nachvollziehbar.", "Die Übertragung auf andere Beispiele gelang dir mit etwas Unterstützung.", "Achte darauf, deine Aussagen noch konsequenter fachlich zu begründen."]},
+   2:{d:"Teilweise auswendig gelernt, wenig Transfer", c:["Einige Inhalte wirkten auswendig gelernt, die Begründung fehlte oft.", "Die Übertragung auf neue Situationen fiel dir noch schwer.", "Frag dich beim Lernen öfter: Warum ist das so?"]},
+   1:{d:"Kann Aussagen nicht begründen", c:["Deine Aussagen konntest du noch nicht fachlich begründen.", "Zusammenhänge zwischen den Inhalten wurden nicht deutlich.", "Übe, Entscheidungen mit „weil …“ fachlich zu begründen."]}}},
+ {id:"pa", name:"Portfolioarbeit", weight:15, lv:{
+   4:{d:"Portfolio vollständig, sorgfältig und sicher erläutert", c:["Dein Portfolio ist vollständig und sehr sorgfältig gestaltet.", "Deine Portfolioinhalte hast du sicher und verständlich erläutert.", "Dein Portfolio ist übersichtlich gegliedert und gut nachvollziehbar."]},
+   3:{d:"Weitgehend vollständig", c:["Dein Portfolio ist weitgehend vollständig.", "Einzelne Bearbeitungen könnten noch ausführlicher oder sorgfältiger sein.", "Die Erläuterung deiner Portfolioinhalte war überwiegend sicher."]},
+   2:{d:"Lücken vorhanden", c:["In deinem Portfolio sind noch Lücken vorhanden.", "Einige Bearbeitungen sind unvollständig oder schwer nachvollziehbar.", "Ergänze die fehlenden Aufgaben, damit dein Portfolio vollständig ist."]},
+   1:{d:"Viele fehlende oder unklare Bearbeitungen", c:["In deinem Portfolio fehlen viele Bearbeitungen oder sie sind unklar.", "Dein Portfolio zeigt die Inhalte des Lernfelds nur in Ansätzen.", "Führe dein Portfolio künftig regelmäßig und vollständig."]}}},
+ {id:"rk", name:"Reflexion und Kommunikation", weight:15, lv:{
+   4:{d:"Reflektiert eigenes Lernen differenziert und spricht klar", c:["Du reflektierst dein eigenes Lernen differenziert und ehrlich.", "Du hast klar, verständlich und sicher gesprochen.", "Deine Stärken und Entwicklungsfelder konntest du genau benennen."]},
+   3:{d:"Reflektiert nachvollziehbar", c:["Deine Reflexion war nachvollziehbar.", "Du hast überwiegend verständlich und sicher gesprochen.", "Benenne deine Lernfortschritte künftig noch etwas konkreter."]},
+   2:{d:"Reflexion oberflächlich", c:["Deine Reflexion blieb eher oberflächlich.", "Deine Ausführungen waren stellenweise unklar oder zu knapp.", "Überlege dir vorab: Was habe ich gelernt, was fiel mir schwer?"]},
+   1:{d:"Kaum erkennbare Reflexion", c:["Eine Reflexion deines Lernens war kaum erkennbar.", "Deine Antworten waren sehr knapp, vieles musste erfragt werden.", "Bereite dich mit ein paar Stichpunkten zur Reflexion auf das Gespräch vor."]}}}
+]};
+const isPct = c => c.type==="percent" || c.type==="portfolio";
+const pfOf = (st,cid) => { st.port=st.port||{}; const p=st.port[cid]=st.port[cid]||{sc:{},corr:0,text:""};
+  if(p.extra===undefined){ p.extra=p.text||""; p.excl={}; } return p; };
+/* Texte immer aus dem aktuellen Raster (Du-Form) */
+const critLv = k => ((PF_DEFAULT.crit.find(x=>x.id===k.id))||k).lv;
+/* Rückmeldetext: alle Sätze der gewählten Stufen, außer abgewählten, plus eigene Ergänzung */
+function pfSentences(col,pf){ const out=[];
+  col.rubric.crit.forEach(k=>{ const v=pf.sc[k.id]; if(!(v>=1&&v<=4)) return;
+    critLv(k)[v].c.forEach((t,i)=>out.push({key:k.id+":"+v+":"+i, t, crit:k.id, off:!!(pf.excl&&pf.excl[k.id+":"+v+":"+i])})); });
+  return out; }
+function pfText(col,pf){
+  const paras=[]; let cur=null, buf=[];
+  pfSentences(col,pf).forEach(x=>{ if(x.crit!==cur){ if(buf.length) paras.push(buf.join(" ")); buf=[]; cur=x.crit; } if(!x.off) buf.push(x.t); });
+  if(buf.length) paras.push(buf.join(" "));
+  if((pf.extra||"").trim()) paras.push(pf.extra.trim());
+  return paras.join("\n\n"); }
+const iwOf = (st,cid) => (st.w && st.w[cid]!=null)? st.w[cid] : 1;
+/* Portfolio-Ergebnis: gewichteter Anteil der Punkte (x von 4) + Korrekturen */
+function pfCalc(col, p){
+  const crit=col.rubric.crit; let sw=0, s=0, n=0;
+  crit.forEach(k=>{ const v=p.sc[k.id]; if(v>=1&&v<=4){ const w=+k.weight||0; sw+=w; s+=w*v/4; n++; } });
+  const base = sw>0? s/sw*100 : null, corr=(+col.rubric.corrAll||0)+(+p.corr||0);
+  const fin = base==null? null : Math.max(0, Math.min(100, base+corr));
+  return {base, corr, fin, complete: n===crit.length && n>0, n};
+}
+function pfSync(col, st){ const r=pfCalc(col,pfOf(st,col.id)); st.values[col.id] = r.complete? String(Math.round(r.fin*100)/100) : ""; return r; }
 const IHK = [{min:92,grade:1},{min:81,grade:2},{min:67,grade:3},{min:50,grade:4},{min:30,grade:5},{min:0,grade:6}];
 /* Abitur-Bewertungsskala Niedersachsen (Notenpunkte 15–0) */
 const ABI = [[95,15],[90,14],[85,13],[80,12],[75,11],[70,10],[65,9],[60,8],[55,7],[50,6],[45,5],[40,4],[33,3],[27,2],[20,1],[0,0]].map(([min,grade])=>({min,grade}));
@@ -474,7 +570,7 @@ function cell(col, raw){
   if(col.type==="points"){ const v=num(raw); if(v===null) return o;
     if(isNaN(v)||v<0||!(col.max>0)){o.bad=true;return o;} // Bonuspunkte über max. erlaubt
     o.pts=v; o.pct=roundPct(Math.round(v/col.max*1e6)/1e4); o.grade=gradeFromPct(o.pct); }
-  else if(col.type==="percent"){ const v=num(raw); if(v===null) return o;
+  else if(isPct(col)){ const v=num(raw); if(v===null) return o;
     if(isNaN(v)||v<0){o.bad=true;return o;} // über 100 % erlaubt (Bonus) -> Note 1
     o.pct=roundPct(v); o.grade=gradeFromPct(v); }
   else { const g=parseGrade(raw); if(g===null) return o; if(isNaN(g)){o.bad=true;return o;} o.grade=g; }
@@ -499,7 +595,7 @@ function calcStudent(st){
     const catAvgs=[];
     for(const c of S.settings.cats){
       const g=groupShares(h,c.id);
-      const a=wavg(g.cols.map(col=>[cell(col,st.values[col.id]).grade, g.m[col.id]]));
+      const a=wavg(g.cols.map(col=>[cell(col,st.values[col.id]).grade, g.m[col.id]*iwOf(st,col.id)]));
       r.cat[h][c.id]=a; catAvgs.push([a, weight(c.weight)]);
     }
     r.hj[h]=wavg(catAvgs);
@@ -541,11 +637,11 @@ function renderEditor(){ syncSeg();
   let h1=`<tr><th class="sticky1" rowspan="2" colspan="3" style="text-align:left">Nachname · Vorname</th>`;
   let h2=`<tr>`;
   cols.forEach(c=>{
-    const span = c.type==="points"?3 : c.type==="percent"?2 : 1;
+    const span = c.type==="points"?3 : isPct(c)?2 : 1;
     const meta = [c.date, c.type==="points"?`max. ${fmt(c.max,Number.isInteger(c.max)?0:1)} P.`:typeName(c.type), `${c.hj}. HJ`, catName(c.cat), shareLabel(c)].filter(Boolean).join(" · ");
     h1+=`<th colspan="${span}" class="colhead" data-edit="${c.id}"><button class="mv" data-mv="${c.id}" data-d="-1" title="nach links">◀</button><span class="t">${esc(c.title)}</span><button class="mv" data-mv="${c.id}" data-d="1" title="nach rechts">▶</button><div class="m">${esc(meta)}</div></th>`;
     if(c.type==="points") h2+=`<th>Punkte</th><th>%</th><th>${GL()}</th>`;
-    else if(c.type==="percent") h2+=`<th>%</th><th>${GL()}</th>`;
+    else if(isPct(c)) h2+=`<th>%</th><th>${GL()}</th>`;
     else h2+=`<th>${GL()}</th>`;
   });
   const merge = res.length>=2 && res[res.length-1].key==="round" && res[res.length-2].key==="final";
@@ -559,11 +655,14 @@ function renderEditor(){ syncSeg();
       <td class="name sticky1" style="left:26px"><input data-name="nachname" data-sid="${st.id}" value="${esc(st.nachname)}" placeholder="Nachname"></td>
       <td class="name"><input data-name="vorname" data-sid="${st.id}" value="${esc(st.vorname)}" placeholder="Vorname"></td>`;
     cols.forEach(c=>{
-      const raw=st.values[c.id]??"";
-      const inp=`<input class="v" data-sid="${st.id}" data-cid="${c.id}" value="${esc(raw)}">`;
-      if(c.type==="points") body+=`<td>${inp}</td><td class="calc" id="p-${st.id}-${c.id}"></td><td class="calc" id="g-${st.id}-${c.id}"></td>`;
-      else if(c.type==="percent") body+=`<td>${inp}</td><td class="calc" id="g-${st.id}-${c.id}"></td>`;
-      else body+=`<td>${inp}</td>`;
+      const raw=st.values[c.id]??"", f=iwOf(st,c.id);
+      const iw = f!==1? ` class="iw" data-iw="${f===0?"×0":"×"+fmt(f*100,0)+"%"}" title="Individuelle Gewichtung: ${f===0?"nicht gewertet":fmt(f*100,0)+" %"} (Rechtsklick zum Ändern)"` : "";
+      const inp = c.type==="portfolio"
+        ? `<button class="pfb" data-pf="${c.id}" data-sid="${st.id}" id="pb-${st.id}-${c.id}"></button>`
+        : `<input class="v" data-sid="${st.id}" data-cid="${c.id}" value="${esc(raw)}">`;
+      if(c.type==="points") body+=`<td${iw}>${inp}</td><td class="calc" id="p-${st.id}-${c.id}"></td><td class="calc" id="g-${st.id}-${c.id}"></td>`;
+      else if(isPct(c)) body+=`<td${iw}>${inp}</td><td class="calc" id="g-${st.id}-${c.id}"></td>`;
+      else body+=`<td${iw}>${inp}</td>`;
     });
     res.forEach(d=>{ body+=`<td class="res" id="r-${st.id}-${d.key}"></td>`; });
     body+=`<td><button class="rowbtn" data-delst="${st.id}" title="Zeile löschen">✕</button></td></tr>`;
@@ -571,7 +670,7 @@ function renderEditor(){ syncSeg();
   if(!S.students.length) body=`<tr><td colspan="99" style="padding:20px;color:var(--muted)">Noch keine Schüler/innen – über „+ Schüler/in“ oder „Namensliste einfügen“ anlegen.</td></tr>`;
 
   let foot=`<tr><td class="sticky1" colspan="3" style="text-align:left">Ø Klasse</td>`;
-  cols.forEach(c=>{ const span=c.type==="points"?3:c.type==="percent"?2:1; foot+=`<td colspan="${span}" id="a-${c.id}"></td>`; });
+  cols.forEach(c=>{ const span=c.type==="points"?3:isPct(c)?2:1; foot+=`<td colspan="${span}" id="a-${c.id}"></td>`; });
   res.forEach(d=>{ foot+=`<td id="a-r-${d.key}"></td>`; }); foot+=`<td></td></tr>`;
 
   $("edWrap").innerHTML=`<table class="ed"><thead>${h1}${h2}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
@@ -589,6 +688,8 @@ function updateComputed(){
       const inp=document.querySelector(`input.v[data-sid="${st.id}"][data-cid="${c.id}"]`);
       if(inp) inp.classList.toggle("bad", o.bad);
       const p=$(`p-${st.id}-${c.id}`), g=$(`g-${st.id}-${c.id}`);
+      if(c.type==="portfolio"){ const b=$(`pb-${st.id}-${c.id}`); if(b){ const r=pfCalc(c,pfOf(st,c.id));
+        b.textContent = r.complete? fmtPct(o.pct)+" %" : r.n? `${r.n}/${c.rubric.crit.length} …` : "bewerten"; b.classList.toggle("done",r.complete); } }
       if(p) p.textContent=fmtPct(o.pct);
       if(g) g.textContent=fmtGradeCell(o.grade);
       if(o.grade!=null) colGrades[c.id].push(o.grade);
@@ -633,6 +734,7 @@ $("edWrap").addEventListener("keydown", e=>{
   const nx=all[i+(e.shiftKey?-1:1)]; if(nx){ nx.focus(); nx.select(); }
 });
 $("edWrap").addEventListener("click", e=>{
+  const pb=e.target.closest("[data-pf]"); if(pb){ openPortfolio(pb.dataset.sid, pb.dataset.pf); return; }
   const mv=e.target.closest("[data-mv]");
   if(mv){ e.stopPropagation(); moveCol(mv.dataset.mv, +mv.dataset.d); return; }
   const ed=e.target.closest("[data-edit]"); if(ed){ editColumn(ed.dataset.edit); return; }
@@ -651,6 +753,110 @@ $("bAddStud").onclick=()=>{ S.students.push({id:uid(),nachname:"",vorname:"",val
 $("bSort").onclick=()=>{ S.students.sort((a,b)=>(a.nachname+" "+a.vorname).localeCompare(b.nachname+" "+b.vorname,"de")); markDirty(); renderEditor(); };
 $("bAddCol").onclick=()=>editColumn(null);
 $("bPaste").onclick=pasteNames;
+
+/* ================= Individuelle Gewichtung (Rechtsklick) ================= */
+$("edWrap").addEventListener("contextmenu", e=>{
+  const el=e.target.closest("input.v,[data-pf]"); if(!el) return; e.preventDefault();
+  const sid=el.dataset.sid, cid=el.dataset.cid||el.dataset.pf, st=S.students.find(x=>x.id===sid), col=S.columns.find(x=>x.id===cid); if(!st||!col) return;
+  const cur=iwOf(st,cid), m=$("iwMenu");
+  const opts=[[1,"100 % (normal)"],[0.75,"75 %"],[0.5,"50 %"],[0.25,"25 %"],[0,"nicht werten"]];
+  m.innerHTML=`<b>${esc(st.vorname+" "+st.nachname)} · ${esc(col.title)}</b>`+opts.map(([v,l])=>`<button data-v="${v}" class="${v===cur?"on":""}">${l}</button>`).join("")+
+    `<button data-v="custom">eigener Wert …</button><p class="hint">Gewicht dieser Leistung nur für diese Person, z. B. bei späterem Einstieg.</p>`;
+  m.hidden=false; const W=m.offsetWidth, H=m.offsetHeight;
+  m.style.left=Math.min(e.clientX, innerWidth-W-8)+"px"; m.style.top=Math.min(e.clientY, innerHeight-H-8)+"px";
+  m.onclick=async ev=>{ const b=ev.target.closest("button[data-v]"); if(!b) return; m.hidden=true;
+    let v=b.dataset.v;
+    if(v==="custom"){ let got=null; const ok=await modal("Eigene Gewichtung",`<div class="f"><label>Gewicht dieser Leistung für ${esc(st.vorname)} in % (0–100)</label><input id="iwV" value="${Math.round(cur*100)}"></div><div id="iwE"></div>`,
+        [{label:"Abbrechen",value:false},{label:"Übernehmen",value:true,cls:"primary",check:bg=>{ const n=num(bg.querySelector("#iwV").value); if(!(n>=0&&n<=100)){ bg.querySelector("#iwE").innerHTML='<div class="msg err">Bitte 0 bis 100 eingeben.</div>'; return false;} got=n/100; return true; }}]);
+      if(!ok) return; v=got; } else v=+v;
+    st.w=st.w||{}; if(v===1) delete st.w[cid]; else st.w[cid]=v;
+    markDirty(); renderEditor(); };
+});
+document.addEventListener("click",e=>{ const m=$("iwMenu"); if(!m.hidden && !m.contains(e.target)) m.hidden=true; });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("iwMenu").hidden=true; });
+
+/* ================= Portfolio-Bewertungsfenster ================= */
+function openPortfolio(sid, cid){
+  const col=S.columns.find(x=>x.id===cid); if(!col) return;
+  let idx=S.students.findIndex(x=>x.id===sid);
+  const p=modal("Portfolio / Fachgespräch","",[
+    {label:"Rückmeldung drucken / PDF",value:null,check:()=>{ printFeedback(S.students[idx],col); return false; }},
+    {label:"Rückmeldung kopieren",value:null,check:()=>{ copyText(pfText(col,pfOf(S.students[idx],cid))); return false; }},
+    {label:"Fertig",value:true,cls:"primary"}]);
+  const bg=modal.current; bg.querySelector(".modal").classList.add("wide");
+  const mb=bg.querySelector(".mb");
+  const draw=()=>{
+    const st=S.students[idx], pf=pfOf(st,cid), r=pfCalc(col,pf), usedTxt=pf.text||"";
+    const tot=col.rubric.crit.reduce((a,k)=>a+(+k.weight||0),0)||1;
+    mb.innerHTML=`<div class="pfHead"><button id="pfPrev" title="vorherige Person" ${idx<=0?"disabled":""}>◀</button>
+        <div class="nm"><b>${esc((st.vorname+" "+st.nachname).trim()||"Ohne Namen")}</b><small>${esc(col.title)} · ${idx+1} von ${S.students.length}</small></div>
+        <button id="pfNext" title="nächste Person" ${idx>=S.students.length-1?"disabled":""}>▶</button></div>`+
+      col.rubric.crit.map(k=>{ const v=pf.sc[k.id];
+        return `<div class="pfCrit"><div class="pfT">${esc(k.name)}<span>${fmt((+k.weight||0)/tot*100,0)} %</span></div>
+          <div class="pfLv">${[4,3,2,1].map(n=>`<button data-k="${k.id}" data-n="${n}" class="${v===n?"on":""}"><b>${n}</b><span>${esc(critLv(k)[n].d)}</span></button>`).join("")}</div>
+          </div>`; }).join("")+
+      `<div class="pfCorr"><b style="margin-right:6px">Korrektur</b>${[-10,-5,0,5,10].map(n=>`<button data-corr="${n}" class="${(+pf.corr||0)===n?"on":""}">${n>0?"+":""}${n}</button>`).join("")}
+        <input id="pfCorrIn" value="${pf.corr||0}" style="width:60px"> %-Punkte ${col.rubric.corrAll?`<span class="hint" style="margin:0">(+ Spalten-Korrektur ${col.rubric.corrAll>0?"+":""}${fmt(+col.rubric.corrAll,0)} für alle)</span>`:""}</div>
+      <div class="pfRes" id="pfRes"></div>
+      <label>Rückmeldung <span style="font-weight:400">– entsteht automatisch aus den gewählten Stufen. Satz anklicken = entfernen, nochmal anklicken = wieder aufnehmen.</span></label>
+      <div class="fbText" id="fbText"></div>
+      <label for="pfTxt" style="margin-top:8px">Eigene Ergänzung (wird angehängt)</label><textarea id="pfTxt" placeholder="z. B. persönlicher Hinweis oder Lob">${esc(pf.extra||"")}</textarea>`;
+    showRes(); drawFb();
+  };
+  const drawFb=()=>{ const st=S.students[idx], pf=pfOf(st,cid), el=mb.querySelector("#fbText"); if(!el) return;
+    const sn=pfSentences(col,pf); pf.text=pfText(col,pf);
+    if(!sn.length){ el.innerHTML='<span class="hint" style="margin:0">Sobald du Stufen auswählst, erscheint hier der Rückmeldetext.</span>'; return; }
+    let html="", cur=null; sn.forEach(x=>{ if(x.crit!==cur){ if(cur!==null) html+="</p>"; html+="<p>"; cur=x.crit; } html+=`<span class="sn${x.off?" off":""}" data-sk="${x.key}" title="${x.off?"wieder aufnehmen":"entfernen"}">${esc(x.t)}</span> `; });
+    el.innerHTML=html+"</p>"; };
+  const showRes=()=>{ const st=S.students[idx], r=pfSync(col,st), el=mb.querySelector("#pfRes"); if(!el) return;
+    if(!r.n){ el.innerHTML="Noch keine Punkte vergeben."; }
+    else { const o=cell(col,st.values[cid]);
+      el.innerHTML = r.complete
+        ? `Raster: <b>${fmt(r.base,1)} %</b>${r.corr?` · Korrektur ${r.corr>0?"+":""}${fmt(r.corr,0)}`:""} → Ergebnis <b>${fmtPct(o.pct)} %</b> → ${isNP()?"Notenpunkte":"Note"} <b>${fmtGradeCell(o.grade)}</b>`
+        : `${r.n} von ${col.rubric.crit.length} Abschnitten bewertet – die Note erscheint, sobald alle bewertet sind.`; }
+    updateComputed(); };
+  mb.addEventListener("click",e=>{
+    const st=S.students[idx], pf=pfOf(st,cid);
+    if(e.target.closest("#pfPrev")){ idx--; draw(); return; }
+    if(e.target.closest("#pfNext")){ idx++; draw(); return; }
+    const lv=e.target.closest("[data-n]"); if(lv){ const n=+lv.dataset.n; pf.sc[lv.dataset.k]= pf.sc[lv.dataset.k]===n? undefined : n; markDirty(); draw(); return; }
+    const sn=e.target.closest("[data-sk]"); if(sn){ pf.excl=pf.excl||{}; const k=sn.dataset.sk; if(pf.excl[k]) delete pf.excl[k]; else pf.excl[k]=true; markDirty(); drawFb(); return; }
+    const co=e.target.closest("[data-corr]"); if(co){ pf.corr=+co.dataset.corr; markDirty(); draw(); return; }
+  });
+  mb.addEventListener("input",e=>{ const st=S.students[idx], pf=pfOf(st,cid);
+    if(e.target.id==="pfTxt"){ pf.extra=e.target.value; pf.text=pfText(col,pf); markDirty(); }
+    if(e.target.id==="pfCorrIn"){ const n=num(e.target.value); if(n!=null&&!isNaN(n)){ pf.corr=n; markDirty(); showRes();
+      mb.querySelectorAll("[data-corr]").forEach(b=>b.classList.toggle("on",+b.dataset.corr===n)); } }
+  });
+  draw();
+  p.then(()=>{ renderEditor(); });
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t||""); toast("Rückmeldung kopiert"); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=t||""; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); toast("Rückmeldung kopiert"); }catch(_){} ta.remove(); }
+}
+function printFeedback(st, col){
+  const pf=pfOf(st,col.id), r=pfSync(col,st), o=cell(col,st.values[col.id]), m=S.meta;
+  const tot=col.rubric.crit.reduce((a,k)=>a+(+k.weight||0),0)||1;
+  const host=$("fbHost"), box=$("sheets");
+  ["--head","--headText","--zebra","--res"].forEach(v=>host.style.setProperty(v, box.style.getPropertyValue(v)));
+  host.innerHTML=`<div class="sheet portrait fb"><div class="inner">
+    <div class="shead"><div class="l"><div><b>Klasse:</b> ${esc(m.klasse)||"–"}</div><div><b>Fach:</b> ${esc(m.fach)||"–"}</div><div><b>Name:</b> ${esc((st.vorname+" "+st.nachname).trim())}</div></div>${S.logo?`<img src="${S.logo}" alt="Logo">`:""}</div>
+    <div class="stitle"><span class="gb"></span><span class="tx">Rückmeldung Fachgespräch – ${esc(col.title)}${col.date?` <span class="sub">· ${esc(col.date)}</span>`:""}</span></div>
+    <table class="pt" style="font-size:9.5pt;width:100%"><thead><tr><th style="text-align:left">Abschnitt</th><th>Gewichtung</th><th>Punkte</th><th style="text-align:left">Einschätzung</th></tr></thead><tbody>
+    ${col.rubric.crit.map((k,i)=>{ const v=pf.sc[k.id]; return `<tr${i%2?' class="ev"':""}><td class="l"><b>${esc(k.name)}</b></td><td>${fmt((+k.weight||0)/tot*100,0)} %</td><td><b>${v||"–"}</b> von 4</td><td class="l">${v?esc(critLv(k)[v].d):""}</td></tr>`; }).join("")}
+    <tr class="avg"><td class="l" colspan="3">Ergebnis${r.corr?` (inkl. Korrektur ${r.corr>0?"+":""}${fmt(r.corr,0)} %-Punkte)`:""}</td><td class="l"><b>${r.complete?fmtPct(o.pct)+" %  →  "+(isNP()?"Notenpunkte ":"Note ")+fmtGradeCell(o.grade):"noch nicht vollständig bewertet"}</b></td></tr>
+    </tbody></table>
+    <h3 style="font-size:11pt;margin:6mm 0 2mm">Rückmeldung</h3>
+    <div class="box">${esc(pfText(col,pf))}</div>
+    <div class="sign"><div>Datum</div><div>Unterschrift ${esc(m.teacher)}</div></div>
+  </div><div class="sfoot"><span>${esc(m.mail)}</span><span>Stand: ${new Date().toLocaleDateString("de-DE")}</span><span>1 von 1</span></div></div>`;
+  document.body.classList.add("fbmode"); $("pageStyle").textContent="@page { size: A4 portrait; margin: 0; }";
+  const old=document.title; document.title=("Rueckmeldung "+col.title+" "+st.nachname+" "+st.vorname).replace(/[^\p{L}\p{N} ._-]/gu,"");
+  const done=()=>{ document.body.classList.remove("fbmode"); document.title=old; $("pageStyle").textContent=`@page { size: A4 ${S.settings.orient}; margin: 0; }`; window.removeEventListener("afterprint",done); };
+  window.addEventListener("afterprint",done);
+  setTimeout(()=>{ window.print(); setTimeout(done,500); },50);
+}
 
 /* ================= Modals ================= */
 function modal(title, html, buttons){
@@ -686,13 +892,20 @@ async function editColumn(id){
     <div class="f" style="flex:1"><label>Eingabe als</label><select id="cTy">
       <option value="points" ${c.type==="points"?"selected":""}>Punkte → % → Note</option>
       <option value="percent" ${c.type==="percent"?"selected":""}>Prozent → Note</option>
-      <option value="grade" ${c.type==="grade"?"selected":""}>Note direkt</option></select></div>
+      <option value="grade" ${c.type==="grade"?"selected":""}>Note direkt</option>
+      <option value="portfolio" ${c.type==="portfolio"?"selected":""}>Portfolio / Fachgespräch (Raster)</option></select></div>
     <div class="f" style="width:110px" id="cMaxW"><label>max. Punkte</label><input id="cMax" value="${c.max?String(c.max).replace(".",","):""}"></div>
    </div>
    <div class="row">
     <div class="f" style="flex:1"><label>Halbjahr</label><select id="cH"><option value="1" ${c.hj===1?"selected":""}>1. Halbjahr</option><option value="2" ${c.hj===2?"selected":""}>2. Halbjahr</option></select></div>
     <div class="f" style="flex:1"><label>Kategorie</label><select id="cC">${catOpts}</select></div>
     <div class="f" style="width:130px"><label>Anteil in %</label><input id="cW" value="${esc(String(c.weight).replace(".",","))}" placeholder="automatisch"></div>
+   </div>
+   <div id="cRub" class="msg info" style="margin-bottom:10px">
+     <b>Bewertungsraster – Gewichtung der Abschnitte (%)</b>
+     <div class="row" style="margin-top:6px">${(c.rubric||PF_DEFAULT).crit.map(k=>`<div><label>${esc(k.name)}</label><input data-rw="${k.id}" value="${k.weight}" style="width:70px"></div>`).join("")}</div>
+     <div class="row" style="margin-top:8px;align-items:center"><div><label>Korrektur für alle (± %-Punkte)</label><input id="cCorr" value="${(c.rubric||PF_DEFAULT).corrAll||0}" style="width:70px"></div>
+       <div class="hint" style="margin:0;max-width:300px">Wird bei allen Schüler/innen dieser Spalte zum Ergebnis addiert. Zusätzlich kannst du im Bewertungsfenster einzeln korrigieren.</div></div>
    </div>
    <p class="hint">Anteil innerhalb von Halbjahr + Kategorie. <b>Leer lassen = automatisch</b>: eine Arbeit zählt 100 %, zwei je 50 %, drei je 33,3 % usw. Trägst du z. B. 60 ein, teilen sich die übrigen Spalten automatisch die restlichen 40 %.</p><div id="cShare" class="msg info"></div>
    <div id="cErr"></div>`;
@@ -706,15 +919,17 @@ async function editColumn(id){
     return true; }});
   const p=modal(isNew?"Neue Spalte":"Spalte bearbeiten", html, btns);
   const bg=modal.current, ty=bg.querySelector("#cTy"), mw=bg.querySelector("#cMaxW");
-  const sync=()=>mw.style.visibility= ty.value==="points"?"visible":"hidden"; ty.onchange=sync; sync();
+  const sync=()=>{ mw.style.visibility= ty.value==="points"?"visible":"hidden"; bg.querySelector("#cRub").style.display= ty.value==="portfolio"?"":"none"; }; ty.onchange=sync; sync();
   const kSel=bg.querySelector("#cKind"), kNr=bg.querySelector("#cNr"), tIn=bg.querySelector("#cT");
   const nextNr=k=>{ let m=0; S.columns.forEach(x=>{ if(x.id===c.id) return; const r=x.title.match(/^(.*?)\s*(\d+)$/); if(r && r[1]===k) m=Math.max(m,+r[2]); else if(x.title===k) m=Math.max(m,1); }); return m+1; };
   const fill=()=>{ if(kSel.value){ tIn.value=kSel.value+(kNr.value?" "+kNr.value:""); tIn.dispatchEvent(new Event("input")); } };
   kSel.onchange=()=>{ if(!kSel.value) return; kNr.value=nextNr(kSel.value); fill();
-    if(isNew){ const k=kSel.value, cs=bg.querySelector("#cC");
+    const k=kSel.value;
+    // Eingabeart passend zur Leistung – auch beim Ändern einer bestehenden Spalte
+    ty.value = (k==="Klausur"||k==="Test")? "points" : k==="Portfolio"? "portfolio" : "grade"; sync();
+    if(isNew){ const cs=bg.querySelector("#cC");
       const want = k==="Mündlich"? "mündlich" : (k==="Klausur"||k==="Test")? "schriftlich" : null;
-      const cat = want && S.settings.cats.find(x=>x.name.toLowerCase()===want); if(cat){ cs.value=cat.id; cs.dispatchEvent(new Event("change")); }
-      ty.value = (k==="Klausur"||k==="Test")? "points" : "grade"; sync(); } };
+      const cat = want && S.settings.cats.find(x=>x.name.toLowerCase()===want); if(cat){ cs.value=cat.id; cs.dispatchEvent(new Event("change")); } } };
   kNr.oninput=fill;
   const prev=()=>{ const tmp={...c, hj:+bg.querySelector("#cH").value, cat:bg.querySelector("#cC").value, weight:bg.querySelector("#cW").value.trim(), title:bg.querySelector("#cT").value.trim()||"diese Spalte"};
     const list=S.columns.some(x=>x.id===c.id)? S.columns.map(x=>x.id===c.id?tmp:x) : S.columns.concat([tmp]); const g=groupShares(tmp.hj,tmp.cat,list);
@@ -723,8 +938,9 @@ async function editColumn(id){
       (g.ok?"":` – Summe ${fmt(g.fixed,1)} % ${g.n?"lässt für automatische Spalten nichts übrig":"ergibt nicht 100 %; es wird anteilig umgerechnet"}.`); };
   ["#cH","#cC","#cW","#cT"].forEach(q=>bg.querySelector(q).addEventListener("input",prev)); ["#cH","#cC"].forEach(q=>bg.querySelector(q).addEventListener("change",prev)); prev();
   // Werte vor dem Schließen auslesen
-  let vals=null; bg.addEventListener("click",()=>{ vals={t:bg.querySelector("#cT").value.trim(), d:bg.querySelector("#cD").value.trim(), ty:ty.value, max:num(bg.querySelector("#cMax").value), h:+bg.querySelector("#cH").value, c:bg.querySelector("#cC").value, w:bg.querySelector("#cW").value.trim()}; }, true);
-  bg.addEventListener("keydown",()=>{ vals={t:bg.querySelector("#cT").value.trim(), d:bg.querySelector("#cD").value.trim(), ty:ty.value, max:num(bg.querySelector("#cMax").value), h:+bg.querySelector("#cH").value, c:bg.querySelector("#cC").value, w:bg.querySelector("#cW").value.trim()}; }, true);
+  const rubVals=()=>({w:Object.fromEntries([...bg.querySelectorAll("[data-rw]")].map(i=>[i.dataset.rw, num(i.value)||0])), corr:num(bg.querySelector("#cCorr").value)||0});
+  let vals=null; bg.addEventListener("click",()=>{ vals={rub:rubVals(),t:bg.querySelector("#cT").value.trim(), d:bg.querySelector("#cD").value.trim(), ty:ty.value, max:num(bg.querySelector("#cMax").value), h:+bg.querySelector("#cH").value, c:bg.querySelector("#cC").value, w:bg.querySelector("#cW").value.trim()}; }, true);
+  bg.addEventListener("keydown",()=>{ vals={rub:rubVals(),t:bg.querySelector("#cT").value.trim(), d:bg.querySelector("#cD").value.trim(), ty:ty.value, max:num(bg.querySelector("#cMax").value), h:+bg.querySelector("#cH").value, c:bg.querySelector("#cC").value, w:bg.querySelector("#cW").value.trim()}; }, true);
   const r=await p;
   if(r==="del"){
     if(await confirmBox(`Spalte „${c.title}“ mit allen eingetragenen Werten löschen?`,"Löschen")){
@@ -733,15 +949,18 @@ async function editColumn(id){
   }
   if(r!=="ok"||!vals) return;
   const old=S.columns.find(x=>x.id===id);
-  if(old && old.type!==vals.ty && S.students.some(s=>(s.values[id]??"")!=="")){
+  if(old && old.type!==vals.ty && S.students.some(s=>(s.values[id]??"")!=="" || (s.port&&s.port[id]))){
     if(!await confirmBox("Die Eingabeart wurde geändert. Die bisher eingetragenen Werte dieser Spalte werden gelöscht, weil sie sonst falsch gedeutet würden.","Werte löschen")) return;
-    S.students.forEach(s=>delete s.values[id]);
+    S.students.forEach(s=>{ delete s.values[id]; if(s.port) delete s.port[id]; });
   }
+  if(vals.ty==="portfolio"){ c.rubric = JSON.parse(JSON.stringify(c.rubric||PF_DEFAULT));
+    c.rubric.crit.forEach(k=>{ if(vals.rub.w[k.id]!=null) k.weight=vals.rub.w[k.id]; }); c.rubric.corrAll=vals.rub.corr; }
   Object.assign(c,{title:vals.t,date:vals.d,type:vals.ty,max:vals.ty==="points"?vals.max:0,hj:vals.h,cat:vals.c,weight:vals.w? String(pctW(vals.w)) : ""});
   if(isNew){
     S.columns.push(c);
     if(view!=="gesamt" && c.hj!==(view==="hj1"?1:2)) toast(`Spalte liegt im ${c.hj}. Halbjahr – Ansicht wechseln, um sie zu sehen.`);
   } else Object.assign(old,c);
+  if(c.type==="portfolio") S.students.forEach(st=>{ if(st.port&&st.port[c.id]) pfSync(c,st); });
   markDirty(); renderEditor();
 }
 
@@ -893,13 +1112,14 @@ function buildParts(){
   (merge? res.slice(0,-2) : res).forEach(d=>h1+=`<th rowspan="${needSub?2:1}" class="res">${esc(d.label)}</th>`);
   if(merge){ h1+=`<th colspan="2" class="res">${esc(res[res.length-2].label)}</th>`; h2+=`<th class="sub res">Ø</th><th class="sub res">ger.</th>`; }
   h1+="</tr>"; h2+="</tr>";
-  const rows=[]; const colG={}, resV={}; cols.forEach(c=>colG[c.id]=[]); res.forEach(d=>resV[d.key]=[]);
+  let anyIW=false; const rows=[]; const colG={}, resV={}; cols.forEach(c=>colG[c.id]=[]); res.forEach(d=>resV[d.key]=[]);
   S.students.forEach((s,i)=>{
     let r1=`<tr${i%2?' class="ev"':""}><td>${i+1}</td><td class="l">${esc(s.nachname)}</td><td class="l">${esc(s.vorname)}</td>`;
     cols.forEach(c=>{ const o=cell(c,s.values[c.id]);
       if(c.type==="points"&&st.showPoints) r1+=`<td>${o.pts==null?"":fmt(o.pts,Number.isInteger(o.pts)?0:1)}</td>`;
       if(c.type!=="grade"&&st.showPct) r1+=`<td>${fmtPct(o.pct)}</td>`;
-      r1+=`<td><b>${o.bad?"?":fmtGradeCell(o.grade)}</b></td>`; if(o.grade!=null) colG[c.id].push(o.grade); });
+      const f=iwOf(s,c.id); if(f!==1 && o.grade!=null) anyIW=true;
+      r1+=`<td><b>${o.bad?"?":fmtGradeCell(o.grade)}</b>${f!==1&&o.grade!=null?"*":""}</td>`; if(o.grade!=null) colG[c.id].push(o.grade); });
     const r=calcStudent(s);
     res.forEach(d=>{ const t=d.get(r); r1+=`<td class="res">${t}</td>`; const n=num(t); if(n!=null&&!isNaN(n)) resV[d.key].push(n); });
     rows.push(r1+"</tr>");
@@ -916,7 +1136,7 @@ function buildParts(){
     const tot=st.cats.reduce((a,c)=>a+weight(c.weight),0)||1;
     const cats=st.cats.map(c=>`${esc(c.name)} ${fmt(weight(c.weight)/tot*100,0)} %`).join(", ");
     const a=weight(st.hjW[0]), b=weight(st.hjW[1]), t=(a+b)||1;
-    legend=`<div class="legend">Gewichtung je Halbjahr: ${cats}.${m.view==="gesamt"?` Jahresnote: 1. HJ ${fmt(a/t*100,1)} %, 2. HJ ${fmt(b/t*100,1)} %.`:""} Notenschlüssel: ${[...st.key].sort((x,y)=>y.min-x.min).map(k=>`${String(k.grade).replace(".",",")} ab ${String(k.min).replace(".",",")} %`).join(" · ")}.</div>`;
+    legend=`<div class="legend">Gewichtung je Halbjahr: ${cats}.${m.view==="gesamt"?` Jahresnote: 1. HJ ${fmt(a/t*100,1)} %, 2. HJ ${fmt(b/t*100,1)} %.`:""} Notenschlüssel: ${[...st.key].sort((x,y)=>y.min-x.min).map(k=>`${String(k.grade).replace(".",",")} ab ${String(k.min).replace(".",",")} %`).join(" · ")}.${anyIW?" * = für diese Person individuell gewichtet.":""}</div>`;
   }
   const sign=st.showSign? `<div class="sign"><div>Datum</div><div>Unterschrift ${esc(m.teacher)}</div></div>`:"";
   return {head, thead:h1+(needSub?h2:""), rows, avg, legend, sign};
@@ -1070,7 +1290,7 @@ async function save(asNew){
       try{
         if(!fileHandle || asNew) fileHandle=await window.showSaveFilePicker({suggestedName:target.n, types:[{description:"Notenbuch (HTML)",accept:{"text/html":[".html"]}}]});
         const w=await fileHandle.createWritable(); await w.write(content); await w.close();
-        target.n=fileHandle.name;
+        target.n=fileHandle.name; addRecent(fileHandle);
       }catch(e){ if(e.name==="AbortError") return; throw e; }
     } else {
       const blob=new Blob([content],{type:"text/html"}); const a=document.createElement("a");
@@ -1083,11 +1303,63 @@ async function save(asNew){
 $("bSave").onclick=()=>save(false); $("bSaveAs").onclick=()=>save(true);
 document.addEventListener("keydown",e=>{ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="s"){ e.preventDefault(); save(e.shiftKey); } });
 
+/* ================= Zuletzt geöffnete Dateien (Chrome: Dateizugriff wird im Browser gemerkt) ================= */
+const RECENT_MAX=5;
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open("notenbuch",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbGet(k){ try{ const db=await idb(); return await new Promise(res=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(undefined); }); }catch(e){ return undefined; } }
+async function idbSet(k,v){ try{ const db=await idb(); await new Promise(res=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=res; t.onerror=res; }); }catch(e){} }
+async function getRecent(){ return (await idbGet("recent"))||[]; }
+async function addRecent(handle){
+  if(!handle || !handle.kind) return;
+  try{
+    let list=await getRecent(), keep=[];
+    for(const r of list){ let same=false; try{ same=await r.handle.isSameEntry(handle); }catch(e){} if(!same) keep.push(r); }
+    keep.unshift({name:handle.name, handle, ts:Date.now(), info:BOOK.classes.map(c=>c.meta.klasse||"").filter(Boolean).join(", ")});
+    await idbSet("recent", keep.slice(0,RECENT_MAX));
+  }catch(e){}
+}
+async function removeRecent(i){ const l=await getRecent(); l.splice(i,1); await idbSet("recent",l); }
+async function openRecent(r){
+  try{
+    let perm=await r.handle.queryPermission({mode:"readwrite"});
+    if(perm!=="granted") perm=await r.handle.requestPermission({mode:"readwrite"});
+    if(perm!=="granted"){ alertBox("Kein Zugriff","<p>Chrome hat den Zugriff auf die Datei nicht erlaubt. Bitte beim Öffnen auf „Bearbeiten erlauben“ bzw. „Zugriff erlauben“ klicken.</p>"); return; }
+    const f=await r.handle.getFile(); await openText(await f.text(), f.name, r.handle);
+  }catch(e){
+    if(e.name==="NotFoundError"){ const l=await getRecent(); const i=l.findIndex(x=>x.ts===r.ts); if(i>=0) await removeRecent(i);
+      alertBox("Datei nicht gefunden",`<p>„${esc(r.name)}“ wurde verschoben, umbenannt oder gelöscht und wurde aus der Liste entfernt. Bitte über „Andere Datei auswählen …“ öffnen.</p>`); }
+    else alertBox("Fehler",`<p>${esc(e.message||e)}</p>`);
+  }
+}
+async function pickAndOpen(){
+  try{ const [h]=await window.showOpenFilePicker({types:[{description:"Notenbuch",accept:{"text/html":[".html",".htm"],"application/json":[".notenbuch",".json"]}}]}); const f=await h.getFile(); await openText(await f.text(), f.name, h); }
+  catch(e){ if(e.name!=="AbortError") alertBox("Fehler",`<p>${esc(e.message)}</p>`); }
+}
+const fmtWhen = ts => { const d=new Date(ts), t=new Date(); const same=d.toDateString()===t.toDateString();
+  return same? "heute, "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"}); };
 $("bOpen").onclick=async()=>{ if(dirty && !await confirmBox("Ungespeicherte Änderungen gehen verloren. Trotzdem eine andere Datei öffnen?","Öffnen")) return;
   if(window.showOpenFilePicker){
-    try{ const [h]=await window.showOpenFilePicker({types:[{description:"Notenbuch",accept:{"text/html":[".html",".htm"],"application/json":[".notenbuch",".json"]}}]}); const f=await h.getFile(); await openText(await f.text(), f.name, h); }
-    catch(e){ if(e.name!=="AbortError") alertBox("Fehler",`<p>${esc(e.message)}</p>`); }
-  } else $("fileIn").click(); };
+    const list=await getRecent();
+    if(list.length){
+      let chosen=null;
+      const html=`<p class="hint" style="margin-top:0">Zuletzt geöffnet oder gespeichert:</p><div class="recent">${list.map((r,i)=>`
+        <div class="rItem" data-ri="${i}"><svg class="ic"><use href="#i-plusfile"/></svg><div class="rT"><b>${esc(r.name)}</b><small>${esc(r.info||"")}${r.info?" · ":""}${fmtWhen(r.ts)}</small></div>
+        <button class="rowbtn" data-rdel="${i}" title="aus der Liste entfernen">✕</button></div>`).join("")}</div>`;
+      const r=await new Promise(res=>{
+        modal("Öffnen",html,[{label:"Abbrechen",value:null},{label:"Neue Klasse",value:"new"},{label:"Andere Datei auswählen …",value:"pick",cls:"primary"},{label:"x",value:"recent",cls:"hb"}]).then(res);
+        const bg=modal.current;
+        bg.querySelector(".recent").addEventListener("click",async e=>{
+          const d=e.target.closest("[data-rdel]"); if(d){ e.stopPropagation(); await removeRecent(+d.dataset.rdel); d.closest(".rItem").remove(); return; }
+          const it=e.target.closest("[data-ri]"); if(it){ chosen=list[+it.dataset.ri]; bg.querySelector(".hb").click(); } });
+      });
+      if(r==="pick") return pickAndOpen();
+      if(r==="new"){ dirty=false; return newClass(); }
+      if(r==="recent" && chosen) return openRecent(chosen);
+      return;
+    }
+    return pickAndOpen();
+  }
+  $("fileIn").click(); };
 $("fileIn").onchange=async()=>{ const f=$("fileIn").files[0]; $("fileIn").value=""; if(f) await openText(await f.text(), f.name, null); };
 async function openText(text,name,handle){
   if(/^\s*</.test(text)){ // gespeicherte HTML-Klassendatei: Daten aus dem eingebetteten Block lesen
@@ -1106,6 +1378,7 @@ async function openText(text,name,handle){
     if(!ok) return;
   } else data=o.data;
   BOOK=toBook(data); BOOK.file=cleanName(name); S=BOOK.classes[BOOK.active]; fileName=name; fileHandle=handle; sessionPw=pw; dirty=false; refreshAll(); toast("Geöffnet: "+name);
+  if(handle) addRecent(handle);
 }
 function migrate(d){ const def=defaultState();
   if(!(d.version>=2) && d.columns){
