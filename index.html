@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notenbuch</title>
@@ -138,6 +136,10 @@ table.simple input{width:90px}
 /* ---- Portfolio & individuelle Gewichtung ---- */
 .pfb{min-width:74px;padding:3px 8px;font-size:12.5px;color:var(--green);border-style:dashed}
 .pfb.done{border-style:solid;font-weight:600;color:var(--text)}
+.pfb.none{border-style:solid;color:var(--red);border-color:#e3b7b3;background:var(--red-l)}
+.pfb.pend{border-style:solid;color:#a06a00;border-color:#ecd39a;background:#fff6e0}
+.pfStat{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}.pfStat>span{font-weight:600}
+.pfOff{opacity:.35;pointer-events:none}
 table.ed td.iw{position:relative;background:#fff6e0}
 table.ed td.iw::after{content:attr(data-iw);position:absolute;top:1px;right:2px;font-size:9px;color:#a06a00;font-weight:600}
 .iwMenu{position:fixed;z-index:150;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px;width:230px}
@@ -485,12 +487,16 @@ function pfText(col,pf){
   const paras=[]; let cur=null, buf=[];
   pfSentences(col,pf).forEach(x=>{ if(x.crit!==cur){ if(buf.length) paras.push(buf.join(" ")); buf=[]; cur=x.crit; } if(!x.off) buf.push(x.t); });
   if(buf.length) paras.push(buf.join(" "));
+  if(pf.status==="none"){ paras.length=0; paras.push("Du hast kein Portfolio abgegeben. Die Leistung wird deshalb mit „ungenügend“ bewertet."); }
+  if(pf.status==="pending"){ paras.length=0; }
   if((pf.extra||"").trim()) paras.push(pf.extra.trim());
   return paras.join("\n\n"); }
 const iwOf = (st,cid) => (st.w && st.w[cid]!=null)? st.w[cid] : 1;
 /* Portfolio-Ergebnis: gewichteter Anteil der Punkte (x von 4) + Korrekturen */
 function pfCalc(col, p){
   const crit=col.rubric.crit; let sw=0, s=0, n=0;
+  if(p.status==="none") return {base:0, corr:0, fin:0, complete:true, n:crit.length, status:"none"};      // nichts abgegeben -> 0 %
+  if(p.status==="pending") return {base:null, corr:0, fin:null, complete:false, n:0, status:"pending"};  // noch nicht dran -> zählt nicht
   crit.forEach(k=>{ const v=p.sc[k.id]; if(v>=1&&v<=4){ const w=+k.weight||0; sw+=w; s+=w*v/4; n++; } });
   const base = sw>0? s/sw*100 : null, corr=(+col.rubric.corrAll||0)+(+p.corr||0);
   const fin = base==null? null : Math.max(0, Math.min(100, base+corr));
@@ -691,7 +697,8 @@ function updateComputed(){
       if(inp) inp.classList.toggle("bad", o.bad);
       const p=$(`p-${st.id}-${c.id}`), g=$(`g-${st.id}-${c.id}`);
       if(c.type==="portfolio"){ const b=$(`pb-${st.id}-${c.id}`); if(b){ const r=pfCalc(c,pfOf(st,c.id));
-        b.textContent = r.complete? fmtPct(o.pct)+" %" : r.n? `${r.n}/${c.rubric.crit.length} …` : "bewerten"; b.classList.toggle("done",r.complete); } }
+        b.textContent = r.status==="none"? "keine Abgabe" : r.status==="pending"? "offen" : r.complete? fmtPct(o.pct)+" %" : r.n? `${r.n}/${c.rubric.crit.length} …` : "bewerten";
+        b.classList.toggle("done",r.complete); b.classList.toggle("none",r.status==="none"); b.classList.toggle("pend",r.status==="pending"); } }
       if(p) p.textContent=fmtPct(o.pct);
       if(g) g.textContent=fmtGradeCell(o.grade);
       if(o.grade!=null) colGrades[c.id].push(o.grade);
@@ -792,26 +799,36 @@ function openPortfolio(sid, cid){
     const tot=col.rubric.crit.reduce((a,k)=>a+(+k.weight||0),0)||1;
     mb.innerHTML=`<div class="pfHead"><button id="pfPrev" title="vorherige Person" ${idx<=0?"disabled":""}>◀</button>
         <div class="nm"><b>${esc((st.vorname+" "+st.nachname).trim()||"Ohne Namen")}</b><small>${esc(col.title)} · ${idx+1} von ${S.students.length}</small></div>
-        <button id="pfNext" title="nächste Person" ${idx>=S.students.length-1?"disabled":""}>▶</button></div>`+
+        <button id="pfNext" title="nächste Person" ${idx>=S.students.length-1?"disabled":""}>▶</button></div>
+      <div class="pfStat"><span>Status</span><div class="seg">
+        <button data-stat="" class="${!pf.status?"on":""}">Bewertung</button>
+        <button data-stat="none" class="${pf.status==="none"?"on":""}">Nichts abgegeben (${isNP()?"0 Punkte":"Note 6"})</button>
+        <button data-stat="pending" class="${pf.status==="pending"?"on":""}">Noch nicht dran / gefehlt</button></div></div>
+      <div class="${pf.status?"pfOff":""}">`+
       col.rubric.crit.map(k=>{ const v=pf.sc[k.id];
         return `<div class="pfCrit"><div class="pfT">${esc(k.name)}<span>${fmt((+k.weight||0)/tot*100,0)} %</span></div>
           <div class="pfLv">${[4,3,2,1].map(n=>`<button data-k="${k.id}" data-n="${n}" class="${v===n?"on":""}"><b>${n}</b><span>${esc(critLv(k)[n].d)}</span></button>`).join("")}</div>
           </div>`; }).join("")+
       `<div class="pfCorr"><b style="margin-right:6px">Korrektur</b>${[-10,-5,0,5,10].map(n=>`<button data-corr="${n}" class="${(+pf.corr||0)===n?"on":""}">${n>0?"+":""}${n}</button>`).join("")}
         <input id="pfCorrIn" value="${pf.corr||0}" style="width:60px"> %-Punkte ${col.rubric.corrAll?`<span class="hint" style="margin:0">(+ Spalten-Korrektur ${col.rubric.corrAll>0?"+":""}${fmt(+col.rubric.corrAll,0)} für alle)</span>`:""}</div>
-      <div class="pfRes" id="pfRes"></div>
+      </div><div class="pfRes" id="pfRes"></div>
       <label>Rückmeldung <span style="font-weight:400">– entsteht automatisch aus den gewählten Stufen. Satz anklicken = entfernen, nochmal anklicken = wieder aufnehmen.</span></label>
       <div class="fbText" id="fbText"></div>
       <label for="pfTxt" style="margin-top:8px">Eigene Ergänzung (wird angehängt)</label><textarea id="pfTxt" placeholder="z. B. persönlicher Hinweis oder Lob">${esc(pf.extra||"")}</textarea>`;
     showRes(); drawFb();
   };
   const drawFb=()=>{ const st=S.students[idx], pf=pfOf(st,cid), el=mb.querySelector("#fbText"); if(!el) return;
-    const sn=pfSentences(col,pf); pf.text=pfText(col,pf);
+    pf.text=pfText(col,pf);
+    if(pf.status==="none"){ el.innerHTML='<p>Du hast kein Portfolio abgegeben. Die Leistung wird deshalb mit „ungenügend“ bewertet.</p>'; return; }
+    if(pf.status==="pending"){ el.innerHTML='<span class="hint" style="margin:0">Noch keine Rückmeldung – die Bewertung wird nachgeholt.</span>'; return; }
+    const sn=pfSentences(col,pf);
     if(!sn.length){ el.innerHTML='<span class="hint" style="margin:0">Sobald du Stufen auswählst, erscheint hier der Rückmeldetext.</span>'; return; }
     let html="", cur=null; sn.forEach(x=>{ if(x.crit!==cur){ if(cur!==null) html+="</p>"; html+="<p>"; cur=x.crit; } html+=`<span class="sn${x.off?" off":""}" data-sk="${x.key}" title="${x.off?"wieder aufnehmen":"entfernen"}">${esc(x.t)}</span> `; });
     el.innerHTML=html+"</p>"; };
   const showRes=()=>{ const st=S.students[idx], r=pfSync(col,st), el=mb.querySelector("#pfRes"); if(!el) return;
-    if(!r.n){ el.innerHTML="Noch keine Punkte vergeben."; }
+    if(r.status==="none"){ const o=cell(col,st.values[cid]); el.innerHTML=`Nichts abgegeben → 0 % → ${isNP()?"Notenpunkte":"Note"} <b>${fmtGradeCell(o.grade)}</b>`; }
+    else if(r.status==="pending"){ el.innerHTML="Noch nicht bewertet (war noch nicht dran oder hat gefehlt) – zählt nicht in die Note, bis die Bewertung nachgeholt ist."; }
+    else if(!r.n){ el.innerHTML="Noch keine Punkte vergeben."; }
     else { const o=cell(col,st.values[cid]);
       el.innerHTML = r.complete
         ? `Raster: <b>${fmt(r.base,1)} %</b>${r.corr?` · Korrektur ${r.corr>0?"+":""}${fmt(r.corr,0)}`:""} → Ergebnis <b>${fmtPct(o.pct)} %</b> → ${isNP()?"Notenpunkte":"Note"} <b>${fmtGradeCell(o.grade)}</b>`
@@ -821,6 +838,7 @@ function openPortfolio(sid, cid){
     const st=S.students[idx], pf=pfOf(st,cid);
     if(e.target.closest("#pfPrev")){ idx--; draw(); return; }
     if(e.target.closest("#pfNext")){ idx++; draw(); return; }
+    const sb=e.target.closest("[data-stat]"); if(sb){ pf.status=sb.dataset.stat||undefined; markDirty(); draw(); return; }
     const lv=e.target.closest("[data-n]"); if(lv){ const n=+lv.dataset.n; pf.sc[lv.dataset.k]= pf.sc[lv.dataset.k]===n? undefined : n; markDirty(); draw(); return; }
     const sn=e.target.closest("[data-sk]"); if(sn){ pf.excl=pf.excl||{}; const k=sn.dataset.sk; if(pf.excl[k]) delete pf.excl[k]; else pf.excl[k]=true; markDirty(); drawFb(); return; }
     const co=e.target.closest("[data-corr]"); if(co){ pf.corr=+co.dataset.corr; markDirty(); draw(); return; }
@@ -847,7 +865,7 @@ function printFeedback(st, col){
     <div class="stitle"><span class="gb"></span><span class="tx">Rückmeldung Fachgespräch – ${esc(col.title)}${col.date?` <span class="sub">· ${esc(col.date)}</span>`:""}</span></div>
     <table class="pt" style="font-size:9.5pt;width:100%"><thead><tr><th style="text-align:left">Abschnitt</th><th>Gewichtung</th><th>Punkte</th><th style="text-align:left">Einschätzung</th></tr></thead><tbody>
     ${col.rubric.crit.map((k,i)=>{ const v=pf.sc[k.id]; return `<tr${i%2?' class="ev"':""}><td class="l"><b>${esc(k.name)}</b></td><td>${fmt((+k.weight||0)/tot*100,0)} %</td><td><b>${v||"–"}</b> von 4</td><td class="l">${v?esc(critLv(k)[v].d):""}</td></tr>`; }).join("")}
-    <tr class="avg"><td class="l" colspan="3">Ergebnis${r.corr?` (inkl. Korrektur ${r.corr>0?"+":""}${fmt(r.corr,0)} %-Punkte)`:""}</td><td class="l"><b>${r.complete?fmtPct(o.pct)+" %  →  "+(isNP()?"Notenpunkte ":"Note ")+fmtGradeCell(o.grade):"noch nicht vollständig bewertet"}</b></td></tr>
+    <tr class="avg"><td class="l" colspan="3">Ergebnis${r.corr?` (inkl. Korrektur ${r.corr>0?"+":""}${fmt(r.corr,0)} %-Punkte)`:""}</td><td class="l"><b>${r.status==="none"?"Nichts abgegeben  →  "+(isNP()?"Notenpunkte ":"Note ")+fmtGradeCell(o.grade):r.status==="pending"?"noch nicht bewertet":r.complete?fmtPct(o.pct)+" %  →  "+(isNP()?"Notenpunkte ":"Note ")+fmtGradeCell(o.grade):"noch nicht vollständig bewertet"}</b></td></tr>
     </tbody></table>
     <h3 style="font-size:11pt;margin:6mm 0 2mm">Rückmeldung</h3>
     <div class="box">${esc(pfText(col,pf))}</div>
@@ -1121,7 +1139,8 @@ function buildParts(){
       if(c.type==="points"&&st.showPoints) r1+=`<td>${o.pts==null?"":fmt(o.pts,Number.isInteger(o.pts)?0:1)}</td>`;
       if(c.type!=="grade"&&st.showPct) r1+=`<td>${fmtPct(o.pct)}</td>`;
       const f=iwOf(s,c.id); if(f!==1 && o.grade!=null) anyIW=true;
-      r1+=`<td><b>${o.bad?"?":fmtGradeCell(o.grade)}</b>${f!==1&&o.grade!=null?"*":""}</td>`; if(o.grade!=null) colG[c.id].push(o.grade); });
+      const pend = c.type==="portfolio" && s.port && s.port[c.id] && s.port[c.id].status==="pending";
+      r1+=`<td>${pend?'<span class="sub">offen</span>':`<b>${o.bad?"?":fmtGradeCell(o.grade)}</b>`}${f!==1&&o.grade!=null?"*":""}</td>`; if(o.grade!=null) colG[c.id].push(o.grade); });
     const r=calcStudent(s);
     res.forEach(d=>{ const t=d.get(r); r1+=`<td class="res">${t}</td>`; const n=num(t); if(n!=null&&!isNaN(n)) resV[d.key].push(n); });
     rows.push(r1+"</tr>");
