@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notenbuch</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style id="pageStyle">@page { size: A4 landscape; margin: 0; }</style>
 <style>
 :root{
@@ -187,6 +187,10 @@ table.ed td.iw::after{content:attr(data-iw);position:absolute;top:1px;right:2px;
 .chip.on small{color:rgba(255,255,255,.75)}
 .chips .sp{flex:1}
 .chips[hidden]{display:none}
+.topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:flex-end;padding:10px 20px 0;background:linear-gradient(var(--bg) 70%,rgba(243,244,242,0))}
+.topbar .ur{display:flex;gap:6px}
+.topbar .ib{padding:6px 11px;font-size:13px}
+@media print{.topbar{display:none!important}}
 .hb{display:none!important}
 .recent{display:flex;flex-direction:column;gap:6px}
 .rItem{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
@@ -264,6 +268,8 @@ main{padding:18px 20px}
  <symbol id="i-export" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-7M9 14l3-3 3 3"/></symbol>
  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+ <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
 </svg>
 <aside class="side">
@@ -288,6 +294,10 @@ main{padding:18px 20px}
   <input type="file" id="fileIn" accept=".html,.htm,.notenbuch,.json" hidden>
 </aside>
 <div class="content">
+<div class="topbar"><div class="ur">
+  <button id="bUndo" class="ib" title="Rückgängig (⌘Z)" disabled><svg class="ic"><use href="#i-undo"/></svg>Rückgängig</button>
+  <button id="bRedo" class="ib" title="Wiederholen (⇧⌘Z)" disabled><svg class="ic"><use href="#i-redo"/></svg>Wiederholen</button>
+</div></div>
 <main>
   <!-- TAB: Tabelle -->
   <section class="tab active" id="tab-table">
@@ -1400,7 +1410,7 @@ async function openText(text,name,handle){
         catch(e){ bg.querySelector("#oErr").innerHTML=`<div class="msg err">Falsches Passwort.</div>`; bg.querySelector("#oP").select(); return false; } }}]);
     if(!ok) return;
   } else data=o.data;
-  BOOK=toBook(data); BOOK.file=cleanName(name); S=BOOK.classes[BOOK.active]; fileName=name; fileHandle=handle; sessionPw=pw; dirty=false; refreshAll(); toast("Geöffnet: "+name);
+  BOOK=toBook(data); BOOK.file=cleanName(name); S=BOOK.classes[BOOK.active]; fileName=name; fileHandle=handle; sessionPw=pw; dirty=false; refreshAll(); histReset(); toast("Geöffnet: "+name);
   if(handle) addRecent(handle);
 }
 function migrate(d){ const def=defaultState();
@@ -1429,7 +1439,7 @@ async function newClass(){
   if(multi && !sep){ BOOK.classes.push(n); markDirty(); switchClass(BOOK.classes.length-1); setTimeout(()=>$("mKlasse").focus(),50); return; }
   if(dirty && !await confirmBox("Ungespeicherte Änderungen gehen verloren.","Trotzdem neu")) return;
   S=n; BOOK={multi, file:"", active:0, classes:[S]};
-  fileName=""; fileHandle=null; sessionPw=null; dirty=false; refreshAll();
+  fileName=""; fileHandle=null; sessionPw=null; dirty=false; refreshAll(); histReset();
 }
 $("bNew").onclick=newClass;
 function switchClass(i){ BOOK.active=i; S=BOOK.classes[i]; refreshAll(); }
@@ -1487,12 +1497,37 @@ $("bCsv").onclick=()=>{
 };
 
 /* ================= Allgemein ================= */
-function markDirty(){ if(!dirty){ dirty=true; updateTitle(); } }
+function markDirty(){ if(!dirty){ dirty=true; updateTitle(); } histSchedule(); }
+/* ================= Rückgängig / Wiederholen (Schnappschüsse der ganzen Datei) ================= */
+const HIST_MAX=60; let undoSt=[], redoSt=[], histCur=null, histT=null, histBusy=false;
+const snapNow = () => JSON.stringify(bookData(BOOK));
+function histReset(){ clearTimeout(histT); histT=null; undoSt=[]; redoSt=[]; histCur=snapNow(); histBtns(); }
+function histCommit(){ clearTimeout(histT); histT=null; if(histBusy) return; const n=snapNow();
+  if(histCur!==null && n!==histCur){ undoSt.push(histCur); if(undoSt.length>HIST_MAX) undoSt.shift(); redoSt=[]; }
+  histCur=n; histBtns(); }
+function histSchedule(){ if(histBusy) return; clearTimeout(histT); histT=setTimeout(histCommit,450); histBtnsSoon(); }
+function histBtnsSoon(){ $("bUndo").disabled=false; }
+function histBtns(){ $("bUndo").disabled=!undoSt.length && !histT; $("bRedo").disabled=!redoSt.length; }
+function histRestore(snap){
+  histBusy=true;
+  const tab=document.querySelector("#tabs .active")?.dataset.tab;
+  BOOK=toBook(JSON.parse(snap)); S=BOOK.classes[BOOK.active];
+  document.querySelector(".modalBg")?.remove();
+  refreshAll(); dirty=true; updateTitle(); histBusy=false;
+}
+function undo(){ if(histT) histCommit(); if(!undoSt.length) return; redoSt.push(histCur); histCur=undoSt.pop(); histRestore(histCur); histBtns(); toast("Rückgängig gemacht"); }
+function redo(){ if(histT) histCommit(); if(!redoSt.length) return; undoSt.push(histCur); histCur=redoSt.pop(); histRestore(histCur); histBtns(); toast("Wiederhergestellt"); }
+$("bUndo").onclick=undo; $("bRedo").onclick=redo;
+document.addEventListener("keydown",e=>{
+  if(!(e.metaKey||e.ctrlKey) || e.key.toLowerCase()!=="z") return;
+  const t=e.target; if(t && (t.tagName==="TEXTAREA" || (t.tagName==="INPUT" && !["checkbox","radio","range","color","file"].includes(t.type)))) return; // im Textfeld: normales Rückgängig des Browsers
+  if(document.querySelector(".modalBg")) return;
+  e.preventDefault(); e.shiftKey? redo() : undo(); });
 function updateTitle(){ $("fname").innerHTML = (fileName? esc(fileName) : "Neue Datei (nicht gespeichert)") + (BOOK.multi?` · ${BOOK.classes.length} ${BOOK.classes.length===1?"Klasse":"Klassen"}`:"") + (dirty?' <span class="dirty">● geändert</span>':"") + (sessionPw?' <svg class="ic" aria-label="verschlüsselt"><use href="#i-lock"/></svg>':""); }
 window.addEventListener("beforeunload",e=>{ if(dirty){ e.preventDefault(); e.returnValue=""; } });
 function refreshAll(){ bindSettings(); renderChips(); renderEditor(); renderPreview(); updateTitle(); }
 
-refreshAll();
+refreshAll(); histReset();
 { const raw=$("nbData").textContent.trim();
   if(raw){ const nm=decodeURIComponent(location.pathname.split("/").pop()||"Klasse.html"); openText(raw, nm, null); } }
 </script>
