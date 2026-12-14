@@ -381,6 +381,7 @@ main{padding:18px 20px}
           <label class="chk"><input type="checkbox" id="tPoints"> Punkte im Ausdruck zeigen</label>
           <label class="chk"><input type="checkbox" id="tPct"> Prozente im Ausdruck zeigen</label>
           <label class="chk"><input type="checkbox" id="tMeta"> Spalteninfos (Datum, max. Punkte, Gewicht) im Ausdruck</label>
+          <label class="chk"><input type="checkbox" id="tCatEdit"> Ø Schriftlich / Ø Mündlich in der Notentabelle zeigen</label>
           <div style="margin:4px 0 8px"><label>Durchschnitte Ø Schriftlich / Ø Mündlich im Ausdruck</label>
             <select id="sCatMode"><option value="auto">automatisch – weglassen, wenn es sonst nicht auf A4 passt</option><option value="show">immer zeigen</option><option value="hide">nie zeigen</option></select></div>
           <label class="chk"><input type="checkbox" id="tHJ"> Halbjahresnoten in Gesamtansicht zeigen</label>
@@ -637,7 +638,7 @@ function resultDefs(ctx){
   const v=S.meta.view, st=S.settings, defs=[];
   if(v!=="gesamt"){
     const h=v==="hj1"?1:2;
-    const showCat = ctx!=="print" || st.catMode==="show" || (st.catMode==="auto" && !DROP_CAT);
+    const showCat = ctx!=="print" ? st.showCatEdit!==false : (st.catMode==="show" || (st.catMode==="auto" && !DROP_CAT));
     if(showCat) for(const c of st.cats) defs.push({key:"c"+c.id, label:"Ø "+c.name, get:r=>fmtG(r.cat[h][c.id])});
     defs.push({key:"final", label:`Note ${h}. HJ`, get:r=>fmtG(r.final), strong:true});
   } else {
@@ -1021,7 +1022,7 @@ function bindSettings(){
   $("mTeacher").value=m.teacher; $("mMail").value=m.mail;
   $("w1").value=st.hjW[0]; $("w2").value=st.hjW[1];
   scaleTexts(); $("sPctRound").value=st.pctRound; $("sDec").value=String(st.dec); $("sRound").value=String(st.roundAt); $("sPM").value=String(st.pm);
-  $("sOrient").value=st.orient; $("sHead").value=st.head||"#1f4e8c"; $("sAlpha").value=st.headAlpha??100; $("sAlphaV").textContent=(st.headAlpha??100)+" %"; $("sCatMode").value=st.catMode; $("sFont").value=st.font;
+  $("sOrient").value=st.orient; $("sHead").value=st.head||"#1f4e8c"; $("sAlpha").value=st.headAlpha??100; $("sAlphaV").textContent=(st.headAlpha??100)+" %"; $("sCatMode").value=st.catMode; $("tCatEdit").checked=st.showCatEdit!==false; $("sFont").value=st.font;
   const tg={tPoints:"showPoints",tPct:"showPct",tMeta:"showMeta",tHJ:"showHJ",tRounded:"showRounded",tAvg:"showAvg",tLegend:"showLegend",tSign:"showSign",tZebra:"zebra"};
   for(const k in tg) $(k).checked=!!st[tg[k]];
   renderCats(); renderKey(); renderLogo(); shares();
@@ -1091,6 +1092,7 @@ $("sPctRound").onchange=()=>{ S.settings.pctRound=$("sPctRound").value; markDirt
 $("sDec").onchange=()=>{ S.settings.dec=+$("sDec").value; markDirty(); updateComputed(); };
 $("sRound").onchange=()=>{ S.settings.roundAt=+$("sRound").value; markDirty(); updateComputed(); };
 $("sPM").onchange=()=>{ S.settings.pm=+$("sPM").value; markDirty(); updateComputed(); };
+$("tCatEdit").onchange=()=>{ S.settings.showCatEdit=$("tCatEdit").checked; markDirty(); renderEditor(); };
 $("sCatMode").onchange=()=>{ S.settings.catMode=$("sCatMode").value; markDirty(); renderEditor(); };
 $("sOrient").onchange=()=>{ S.settings.orient=$("sOrient").value; markDirty(); renderPreview(); };
 $("sFont").oninput=()=>{ const v=num($("sFont").value); if(v>=4&&v<=16){ S.settings.font=v; markDirty(); renderPreview(); } };
