@@ -463,6 +463,7 @@ main{padding:18px 20px}
           <label class="chk"><input type="checkbox" id="tHJ"> Halbjahresnoten in Gesamtansicht zeigen</label>
           <div style="margin:4px 0 8px"><label>Halbjahres- und Jahresnote anzeigen als</label>
             <select id="sResMode"><option value="note">Note (Kommazahl)</option><option value="pct">Prozent</option><option value="both">Prozent und Note</option></select></div>
+          <label class="chk"><input type="checkbox" id="tPctDec"> Prozente mit einer Nachkommastelle anzeigen <span class="hint" style="margin:0">(gerechnet wird immer mit einer)</span></label>
           <label class="chk"><input type="checkbox" id="tRounded"> Gerundete Note zeigen</label>
           <label class="chk"><input type="checkbox" id="tZebra"> Zeilen im Ausdruck abwechselnd grau hinterlegen</label>
           <label class="chk"><input type="checkbox" id="tAvg"> Klassendurchschnitt als letzte Zeile</label>
@@ -750,7 +751,7 @@ function roundGrade(g){ if(g==null) return null; const f=Math.floor(g); return (
 function fmt(n,d){ if(n==null||!isFinite(n)) return ""; return n.toFixed(d).replace(".",","); }
 const fmtG = g => fmt(g, S.settings.dec);
 function fmtGradeCell(g){ if(g==null) return ""; return Number.isInteger(g)? String(g) : fmt(g,S.settings.dec===1?1:2).replace(/0$/,""); }
-const fmtPct = p => { if(p==null) return ""; const q=Math.round(p*10+1e-9)/10; return fmt(q, Number.isInteger(q)?0:1); };
+const fmtPct = p => p==null? "" : fmtPR(p);
 
 /* sichtbare Spalten / Ergebnisspalten */
 function visCols(){ const v=S.meta.view; return S.columns.filter(c=> v==="gesamt" || c.hj===(v==="hj1"?1:2)); }
@@ -764,7 +765,9 @@ function resHead(res, subCls){
     i=j+1; }
   return {h1,h2,need};
 }
-const fmtPR = p => { if(p==null||!isFinite(p)) return ""; const q=Math.round(p*10+1e-9)/10; return fmt(q, Number.isInteger(q)?0:1); };
+/* Anzeige: gerechnet wird mit 1 Nachkommastelle; angezeigt wird standardmäßig nur die volle Zahl (68,9 → 68) */
+const fmtPR = p => { if(p==null||!isFinite(p)) return ""; const q=Math.round(p*10+1e-9)/10;
+  if(!S.settings.showPctDec) return String(Math.floor(q+1e-9)); return fmt(q, Number.isInteger(q)?0:1); };
 function resultDefs(ctx){
   const v=S.meta.view, st=S.settings, defs=[], mode=st.resMode||"note";
   /* eine Ergebnisgruppe: [%] [Ø] [ger.] – je nach Einstellung */
@@ -1328,7 +1331,7 @@ function bindSettings(){
   $("mTeacher").value=m.teacher; $("mMail").value=m.mail;
   $("w1").value=st.hjW[0]; $("w2").value=st.hjW[1];
   scaleTexts(); $("sPctRound").value=st.pctRound; $("sDec").value=String(st.dec); $("sRound").value=String(st.roundAt); $("sPM").value=String(st.pm);
-  $("sOrient").value=st.orient; $("sHead").value=st.head||"#1f4e8c"; $("sAlpha").value=st.headAlpha??100; $("sAlphaV").textContent=(st.headAlpha??100)+" %"; $("sCatMode").value=st.catMode; $("tCatEdit").checked=st.showCatEdit!==false; $("sResMode").value=st.resMode||"note"; $("sFont").value=st.font;
+  $("sOrient").value=st.orient; $("sHead").value=st.head||"#1f4e8c"; $("sAlpha").value=st.headAlpha??100; $("sAlphaV").textContent=(st.headAlpha??100)+" %"; $("sCatMode").value=st.catMode; $("tCatEdit").checked=st.showCatEdit!==false; $("sResMode").value=st.resMode||"note"; $("tPctDec").checked=!!st.showPctDec; $("sFont").value=st.font;
   const tg={tPoints:"showPoints",tPct:"showPct",tMeta:"showMeta",tHJ:"showHJ",tRounded:"showRounded",tAvg:"showAvg",tLegend:"showLegend",tSign:"showSign",tZebra:"zebra"};
   for(const k in tg) $(k).checked=!!st[tg[k]];
   renderCats(); renderKey(); renderLogo(); shares();
@@ -1398,6 +1401,7 @@ $("sPctRound").onchange=()=>{ S.settings.pctRound=$("sPctRound").value; markDirt
 $("sDec").onchange=()=>{ S.settings.dec=+$("sDec").value; markDirty(); updateComputed(); };
 $("sRound").onchange=()=>{ S.settings.roundAt=+$("sRound").value; markDirty(); updateComputed(); };
 $("sPM").onchange=()=>{ S.settings.pm=+$("sPM").value; markDirty(); updateComputed(); };
+$("tPctDec").onchange=()=>{ S.settings.showPctDec=$("tPctDec").checked; markDirty(); renderEditor(); };
 $("sResMode").onchange=()=>{ S.settings.resMode=$("sResMode").value; markDirty(); renderEditor(); };
 $("tCatEdit").onchange=()=>{ S.settings.showCatEdit=$("tCatEdit").checked; markDirty(); renderEditor(); };
 $("sCatMode").onchange=()=>{ S.settings.catMode=$("sCatMode").value; markDirty(); renderEditor(); };
