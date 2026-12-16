@@ -428,7 +428,7 @@ main{padding:18px 20px}
         <div class="row" style="margin-top:6px">
           <div><label>Prozente vor dem Vergleich</label>
             <select id="sPctRound">
-              <option value="round">kaufmännisch auf ganze % runden</option>
+              <option value="round">auf 1 Nachkommastelle runden, dann Stufe „ab“ (IHK)</option>
               <option value="floor">auf ganze % abrunden</option>
               <option value="exact">nicht runden</option>
             </select></div>
@@ -629,13 +629,13 @@ function defaultState(){
       hjW:["1/3","2/3"],
       cats:[{id:cS,name:"Schriftlich",weight:"60"},{id:cM,name:"Mündlich",weight:"40"}],
       key: IHK.map(k=>({...k})), pctRound:"round", scale:"noten",
-      dec:2, roundAt:0.5, pm:0.3,
+      dec:1, roundAt:0.5, pm:0.3,
       showPoints:true, showPct:true, showMeta:true, catMode:"auto", showHJ:true, showRounded:true, showAvg:true, showLegend:true, showSign:false, zebra:true, head: LS.get("nb_head") || "#1f4e8c", headAlpha: +(LS.get("nb_headAlpha") || 100),
       orient:"landscape", font:9
     },
     columns:[
       {id:uid(), title:"Klausur 1", date:"", type:"points", max:40, hj:1, cat:cS, weight:""},
-      {id:uid(), title:"Mündlich 1", date:"", type:"grade", max:0, hj:1, cat:cM, weight:""}
+      {id:uid(), title:"Mündlich 1", date:"", type:"percent", max:0, hj:1, cat:cM, weight:""}
     ],
     students:[],
     logo: LS.get("nb_logo") || ""
@@ -666,7 +666,8 @@ function parseGrade(s){
   if(m){ const b=+m[1], d=S.settings.pm; return Math.min(6,Math.max(1, m[2]==="+"? b-d : b+d)); }
   const n=num(s); return (n>=1 && n<=6)? n : NaN;
 }
-function roundPct(p){ const r=S.settings.pctRound; return r==="round"? Math.round(p+1e-9) : r==="floor"? Math.floor(p+1e-9) : p; }
+/* IHK: auf eine Nachkommastelle runden, dann gilt die Stufe „ab“ der vollen Zahl (47,9 → 47er-Stufe, 48,0 → 48er-Stufe) */
+function roundPct(p){ const r=S.settings.pctRound; return r==="round"? Math.round(p*10+1e-9)/10 : r==="floor"? Math.floor(p+1e-9) : p; }
 function gradeFromPct(p){
   const q=roundPct(p);
   const key=[...S.settings.key].filter(k=>isFinite(+k.min)&&isFinite(+k.grade)).sort((a,b)=>b.min-a.min);
@@ -698,13 +699,21 @@ function groupShares(hj,cat,list){
 }
 const colShare = c => groupShares(c.hj,c.cat).m[c.id];
 function shareLabel(c){ const g=groupShares(c.hj,c.cat); const v=g.m[c.id]; return (g.ok?"":"⚠ ")+fmt(v,Number.isInteger(Math.round(v*10)/10)?0:1)+" %"+(pctW(c.weight)>0?"":" (auto)"); }
+/* Bundeseinheitlicher IHK-Notenschlüssel (dezimal): Index = Punkte/Prozent 0…100 -> Note mit einer Nachkommastelle */
+const IHK_DEC=[6.0,6.0,6.0,6.0,6.0,5.9,5.9,5.9,5.9,5.9,5.8,5.8,5.8,5.8,5.8,5.7,5.7,5.7,5.7,5.7,5.6,5.6,5.6,5.6,5.6,5.5,5.5,5.5,5.5,5.5,5.4,5.4,5.3,5.3,5.2,5.2,5.1,5.1,5.0,5.0,4.9,4.9,4.8,4.8,4.7,4.7,4.6,4.6,4.5,4.5,4.4,4.3,4.3,4.2,4.2,4.1,4.0,4.0,3.9,3.9,3.8,3.8,3.7,3.6,3.6,3.5,3.5,3.4,3.3,3.3,3.2,3.1,3.0,3.0,2.9,2.8,2.8,2.7,2.6,2.5,2.5,2.4,2.3,2.2,2.1,2.0,2.0,1.9,1.8,1.7,1.6,1.5,1.4,1.4,1.3,1.3,1.2,1.2,1.1,1.1,1.0];
+/* Prozent -> Note: IHK dezimal (Noten 1–6) bzw. Notenpunkte laut Schlüssel (Abitur) */
+function decFromPct(p){ if(p==null||!isFinite(p)) return null; if(isNP()) return gradeFromPct(p);
+  const q=Math.max(0,Math.min(100,roundPct(p))); return IHK_DEC[Math.floor(q+1e-9)]; }
+/* gerundete Zeugnisnote = Notenstufe aus den (gerundeten) Prozenten */
+const stageFromPct = p => (p==null||!isFinite(p))? null : gradeFromPct(p);
 /* Direkt eingetragene Note -> Prozent: Mitte der Notenstufe laut Schlüssel (z. B. IHK 2 = 86 %), Zwischenwerte linear */
 function gradePctPts(){
   const k=[...S.settings.key].filter(e=>isFinite(+e.min)&&isFinite(+e.grade)).sort((a,b)=>b.min-a.min);
   return k.map((e,i)=>{ const hi = i===0? 100 : +k[i-1].min-1; return {g:+e.grade, p:(+e.min+Math.max(+e.min,hi))/2}; }).sort((a,b)=>a.g-b.g);
 }
+function ihkInvPts(){ const m={}; IHK_DEC.forEach((d,p)=>{ (m[d]=m[d]||[]).push(p); }); return Object.keys(m).map(d=>({g:+d, p:m[d].reduce((a,b)=>a+b,0)/m[d].length})).sort((a,b)=>a.g-b.g); }
 function pctFromGrade(g){
-  const pts=gradePctPts(); if(!pts.length||g==null) return null;
+  const pts=isNP()? gradePctPts() : ihkInvPts(); if(!pts.length||g==null) return null;
   if(g<=pts[0].g) return pts[0].p; if(g>=pts[pts.length-1].g) return pts[pts.length-1].p;
   for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1]; if(g>=a.g && g<=b.g) return a.p+(b.p-a.p)*(g-a.g)/((b.g-a.g)||1); }
   return null;
@@ -718,21 +727,22 @@ function calcStudent(st){
       const g=groupShares(h,c.id);
       const a=wavg(g.cols.map(col=>[cell(col,st.values[col.id]).grade, g.m[col.id]*iwOf(st,col.id)]));
       const ap=wavg(g.cols.map(col=>[cellPct(col,st.values[col.id]), g.m[col.id]*iwOf(st,col.id)]));
-      r.cat[h][c.id]=a; catAvgs.push([a, weight(c.weight)]);
       r.p.cat[h][c.id]=ap; catP.push([ap, weight(c.weight)]);
+      r.cat[h][c.id]=decFromPct(ap);   // Ø-Note der Kategorie aus den Prozenten
     }
-    r.hj[h]=wavg(catAvgs); r.p.hj[h]=wavg(catP);
+    r.p.hj[h]=wavg(catP); r.hj[h]=decFromPct(r.p.hj[h]);
   }
   const v=S.meta.view, W=[weight(S.settings.hjW[0]),weight(S.settings.hjW[1])];
-  r.final = v==="hj1"? r.hj[1] : v==="hj2"? r.hj[2] : wavg([[r.hj[1],W[0]],[r.hj[2],W[1]]]);
   r.p.final = v==="hj1"? r.p.hj[1] : v==="hj2"? r.p.hj[2] : wavg([[r.p.hj[1],W[0]],[r.p.hj[2],W[1]]]);
+  r.final = decFromPct(r.p.final);
+  r.p.year = wavg([[r.p.hj[1],W[0]],[r.p.hj[2],W[1]]]); r.year=decFromPct(r.p.year);
   return r;
 }
 function roundGrade(g){ if(g==null) return null; const f=Math.floor(g); return (g-f) >= S.settings.roundAt-1e-9 ? Math.min(GMAX(),f+1) : Math.max(GMIN(),f); }
 function fmt(n,d){ if(n==null||!isFinite(n)) return ""; return n.toFixed(d).replace(".",","); }
 const fmtG = g => fmt(g, S.settings.dec);
 function fmtGradeCell(g){ if(g==null) return ""; return Number.isInteger(g)? String(g) : fmt(g,S.settings.dec===1?1:2).replace(/0$/,""); }
-const fmtPct = p => p==null? "" : fmt(p, Number.isInteger(p)?0:1);
+const fmtPct = p => { if(p==null) return ""; const q=Math.round(p*10+1e-9)/10; return fmt(q, Number.isInteger(q)?0:1); };
 
 /* sichtbare Spalten / Ergebnisspalten */
 function visCols(){ const v=S.meta.view; return S.columns.filter(c=> v==="gesamt" || c.hj===(v==="hj1"?1:2)); }
@@ -746,14 +756,14 @@ function resHead(res, subCls){
     i=j+1; }
   return {h1,h2,need};
 }
-const fmtPR = p => p==null||!isFinite(p)? "" : String(Math.round(p+1e-9));
+const fmtPR = p => { if(p==null||!isFinite(p)) return ""; const q=Math.round(p*10+1e-9)/10; return fmt(q, Number.isInteger(q)?0:1); };
 function resultDefs(ctx){
   const v=S.meta.view, st=S.settings, defs=[], mode=st.resMode||"note";
   /* eine Ergebnisgruppe: [%] [Ø] [ger.] – je nach Einstellung */
   const grp=(label,key,gN,gP,withRound)=>{
     if(mode!=="note") defs.push({key:key+"P", grp:label, sub:"%", label:label+" (%)", get:r=>fmtPR(gP(r)), strong:true});
     if(mode!=="pct") defs.push({key, grp:label, sub:"Ø", label, get:r=>fmtG(gN(r)), strong:true});
-    if(withRound && st.showRounded) defs.push({key:"round", grp:label, sub:"ger.", label:label+" gerundet", get:r=>{const g=roundGrade(r.final); return g==null?"":String(g);}, strong:true});
+    if(withRound && st.showRounded) defs.push({key:"round", grp:label, sub:"ger.", label:label+" gerundet", get:r=>{const g=stageFromPct(r.p.final); return g==null?"":String(g);}, strong:true});
   };
   if(v!=="gesamt"){
     const h=v==="hj1"?1:2;
@@ -927,9 +937,9 @@ function personHTML(st){
   const bar=(lab,g,p,yr)=>`<div class="psBar${yr?" yr":""}"><div class="pl">${lab}</div>
       <div class="pc"><span>Prozent</span><b>${p!=null?fmtPR(p)+" %":"–"}</b></div>
       <div class="pc"><span>${GN} (Ø)</span><b>${g!=null?fmtG(g):"–"}</b></div>
-      <div class="pr"><span>${isNP()?"Punkte gerundet":"Note gerundet"}</span><b>${g!=null?roundGrade(g):"–"}</b></div></div>`;
+      <div class="pr"><span>${isNP()?"Punkte gerundet":"Note gerundet"}</span><b>${p!=null?stageFromPct(p):"–"}</b></div></div>`;
   const W=[weight(S.settings.hjW[0]),weight(S.settings.hjW[1])];
-  const yrG=wavg([[r.hj[1],W[0]],[r.hj[2],W[1]]]), yrP=wavg([[r.p.hj[1],W[0]],[r.p.hj[2],W[1]]]);
+  const yrG=r.year, yrP=r.p.year;
   let res="";
   if(r.hj[1]!=null || hs.includes(1)) res+=bar("1. Halbjahr",r.hj[1],r.p.hj[1]);
   if(r.hj[2]!=null || hs.includes(2)) res+=bar("2. Halbjahr",r.hj[2],r.p.hj[2]);
@@ -1243,7 +1253,7 @@ async function editColumn(id){
   kSel.onchange=()=>{ if(!kSel.value) return; kNr.value=nextNr(kSel.value); fill();
     const k=kSel.value;
     // Eingabeart passend zur Leistung – auch beim Ändern einer bestehenden Spalte
-    ty.value = (k==="Klausur"||k==="Test")? "points" : k==="Portfolio"? "portfolio" : "grade"; sync();
+    ty.value = (k==="Klausur"||k==="Test")? "points" : k==="Portfolio"? "portfolio" : k==="Mündlich"? "percent" : "grade"; sync();
     if(isNew){ const cs=bg.querySelector("#cC");
       const want = k==="Mündlich"? "mündlich" : (k==="Klausur"||k==="Test")? "schriftlich" : null;
       const cat = want && S.settings.cats.find(x=>x.name.toLowerCase()===want); if(cat){ cs.value=cat.id; cs.dispatchEvent(new Event("change")); } } };
