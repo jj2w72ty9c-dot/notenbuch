@@ -140,6 +140,31 @@ table.simple input{width:90px}
   .sheet{box-shadow:none;margin:0!important;break-after:page;page-break-after:always}
   .sheet:last-child{break-after:auto;page-break-after:auto}
 }
+/* ---- Diagramme ---- */
+.chHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 20px;margin-bottom:14px}
+.chTitle{margin:0;font-size:20px}
+.chStats{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chStats div{background:#fff;border:1px solid #e3e6e1;border-radius:12px;padding:7px 12px;font-size:12px;color:var(--muted)}
+.chStats b{display:block;font-size:18px;color:var(--text)}
+.chCtl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.chGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.chCard h3{margin:0 0 8px;font-size:14px}
+.chCard svg{width:100%;height:auto;display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.chCard svg text{fill:#1d2420}
+.chCard svg .mut{fill:#66706a}
+.chCard svg [data-tip]:hover{opacity:.85}
+.chEmpty{color:var(--muted);font-size:13px;padding:30px 0;text-align:center}
+@media (max-width:1100px){.chGrid{grid-template-columns:minmax(0,1fr)}}
+@media print{
+  body.chartmode main{display:block!important;padding:8mm!important}
+  body.chartmode .tab{display:none!important}
+  body.chartmode #tab-charts{display:block!important}
+  body.chartmode #printHost,body.chartmode #fbHost,body.chartmode .noprint{display:none!important}
+  body.chartmode .chGrid{grid-template-columns:1fr 1fr!important;gap:4mm}
+  body.chartmode .chCard{break-inside:avoid;box-shadow:none;padding:3mm}
+  body.chartmode .chCard svg{max-height:70mm}
+  body.chartmode{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 /* ---- Portfolio & individuelle Gewichtung ---- */
 .pfb{min-width:74px;padding:3px 8px;font-size:12.5px;color:var(--green);border-style:dashed}
 .pfb.done{border-style:solid;font-weight:600;color:var(--text)}
@@ -275,6 +300,7 @@ main{padding:18px 20px}
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+ <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
 </svg>
 <aside class="side">
@@ -283,6 +309,7 @@ main{padding:18px 20px}
     <button class="nav active" data-tab="table" title="Notentabelle"><svg class="ic"><use href="#i-table"/></svg><span class="lbl">Notentabelle</span></button>
     <button class="nav" data-tab="settings" title="Optionen"><svg class="ic"><use href="#i-sliders"/></svg><span class="lbl">Optionen</span></button>
     <button class="nav" data-tab="print" title="Druckansicht"><svg class="ic"><use href="#i-printer"/></svg><span class="lbl">Druckansicht</span></button>
+    <button class="nav" data-tab="charts" title="Diagramme"><svg class="ic"><use href="#i-chart"/></svg><span class="lbl">Diagramme</span></button>
   </nav>
   <div class="grp">Datei</div>
   <button class="nav" id="bNew" title="Neue Klasse"><svg class="ic"><use href="#i-plusfile"/></svg><span class="lbl">Neue Klasse</span></button>
@@ -390,6 +417,8 @@ main{padding:18px 20px}
           <div style="margin:4px 0 8px"><label>Durchschnitte Ø Schriftlich / Ø Mündlich im Ausdruck</label>
             <select id="sCatMode"><option value="auto">automatisch – weglassen, wenn es sonst nicht auf A4 passt</option><option value="show">immer zeigen</option><option value="hide">nie zeigen</option></select></div>
           <label class="chk"><input type="checkbox" id="tHJ"> Halbjahresnoten in Gesamtansicht zeigen</label>
+          <div style="margin:4px 0 8px"><label>Halbjahres- und Jahresnote anzeigen als</label>
+            <select id="sResMode"><option value="note">Note (Kommazahl)</option><option value="pct">Prozent</option><option value="both">Prozent und Note</option></select></div>
           <label class="chk"><input type="checkbox" id="tRounded"> Gerundete Note zeigen</label>
           <label class="chk"><input type="checkbox" id="tZebra"> Zeilen im Ausdruck abwechselnd grau hinterlegen</label>
           <label class="chk"><input type="checkbox" id="tAvg"> Klassendurchschnitt als letzte Zeile</label>
@@ -445,6 +474,23 @@ main{padding:18px 20px}
   </section>
 
   <!-- TAB: Druck -->
+  <section class="tab" id="tab-charts">
+    <div class="chHead">
+      <div><h2 class="chTitle" id="chTitle">Diagramme</h2><div class="chStats" id="chStats"></div></div>
+      <div class="chCtl noprint">
+        <div><label for="chView">Zeitraum</label><select id="chView"><option value="hj1">1. Halbjahr</option><option value="hj2">2. Halbjahr</option><option value="gesamt">Schuljahr</option></select></div>
+        <div><label for="chSel">Leistung (Kreis &amp; Balken)</label><select id="chSel"></select></div>
+        <button id="bChPrint" class="ib"><svg class="ic"><use href="#i-printer"/></svg>Diagramme drucken / PDF</button>
+      </div>
+    </div>
+    <div class="chGrid">
+      <div class="card chCard"><h3 id="chT1">Notenverteilung</h3><div id="ch1"></div></div>
+      <div class="card chCard"><h3 id="chT2">Anzahl je Note mit Durchschnitt</h3><div id="ch2"></div></div>
+      <div class="card chCard"><h3>Klassendurchschnitt je Leistung</h3><div id="ch3"></div></div>
+      <div class="card chCard"><h3>Verteilung aller Leistungen im Vergleich</h3><div id="ch4"></div></div>
+    </div>
+  </section>
+
   <section class="tab" id="tab-print">
     <div class="toolbar">
       <button id="bPdf2" class="ib primary"><svg class="ic"><use href="#i-pdf"/></svg>PDF / Drucken</button>
@@ -615,19 +661,34 @@ function groupShares(hj,cat,list){
 }
 const colShare = c => groupShares(c.hj,c.cat).m[c.id];
 function shareLabel(c){ const g=groupShares(c.hj,c.cat); const v=g.m[c.id]; return (g.ok?"":"⚠ ")+fmt(v,Number.isInteger(Math.round(v*10)/10)?0:1)+" %"+(pctW(c.weight)>0?"":" (auto)"); }
+/* Direkt eingetragene Note -> Prozent: Mitte der Notenstufe laut Schlüssel (z. B. IHK 2 = 86 %), Zwischenwerte linear */
+function gradePctPts(){
+  const k=[...S.settings.key].filter(e=>isFinite(+e.min)&&isFinite(+e.grade)).sort((a,b)=>b.min-a.min);
+  return k.map((e,i)=>{ const hi = i===0? 100 : +k[i-1].min-1; return {g:+e.grade, p:(+e.min+Math.max(+e.min,hi))/2}; }).sort((a,b)=>a.g-b.g);
+}
+function pctFromGrade(g){
+  const pts=gradePctPts(); if(!pts.length||g==null) return null;
+  if(g<=pts[0].g) return pts[0].p; if(g>=pts[pts.length-1].g) return pts[pts.length-1].p;
+  for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1]; if(g>=a.g && g<=b.g) return a.p+(b.p-a.p)*(g-a.g)/((b.g-a.g)||1); }
+  return null;
+}
+function cellPct(col,raw){ const o=cell(col,raw); return o.pct!=null? o.pct : (o.grade!=null? pctFromGrade(o.grade) : null); }
 function calcStudent(st){
-  const r={hj:{1:null,2:null}, cat:{1:{},2:{}}, final:null};
+  const r={hj:{1:null,2:null}, cat:{1:{},2:{}}, final:null, p:{hj:{1:null,2:null}, cat:{1:{},2:{}}, final:null}};
   for(const h of [1,2]){
-    const catAvgs=[];
+    const catAvgs=[], catP=[];
     for(const c of S.settings.cats){
       const g=groupShares(h,c.id);
       const a=wavg(g.cols.map(col=>[cell(col,st.values[col.id]).grade, g.m[col.id]*iwOf(st,col.id)]));
+      const ap=wavg(g.cols.map(col=>[cellPct(col,st.values[col.id]), g.m[col.id]*iwOf(st,col.id)]));
       r.cat[h][c.id]=a; catAvgs.push([a, weight(c.weight)]);
+      r.p.cat[h][c.id]=ap; catP.push([ap, weight(c.weight)]);
     }
-    r.hj[h]=wavg(catAvgs);
+    r.hj[h]=wavg(catAvgs); r.p.hj[h]=wavg(catP);
   }
-  const v=S.meta.view;
-  r.final = v==="hj1"? r.hj[1] : v==="hj2"? r.hj[2] : wavg([[r.hj[1],weight(S.settings.hjW[0])],[r.hj[2],weight(S.settings.hjW[1])]]);
+  const v=S.meta.view, W=[weight(S.settings.hjW[0]),weight(S.settings.hjW[1])];
+  r.final = v==="hj1"? r.hj[1] : v==="hj2"? r.hj[2] : wavg([[r.hj[1],W[0]],[r.hj[2],W[1]]]);
+  r.p.final = v==="hj1"? r.p.hj[1] : v==="hj2"? r.p.hj[2] : wavg([[r.p.hj[1],W[0]],[r.p.hj[2],W[1]]]);
   return r;
 }
 function roundGrade(g){ if(g==null) return null; const f=Math.floor(g); return (g-f) >= S.settings.roundAt-1e-9 ? Math.min(GMAX(),f+1) : Math.max(GMIN(),f); }
@@ -639,18 +700,33 @@ const fmtPct = p => p==null? "" : fmt(p, Number.isInteger(p)?0:1);
 /* sichtbare Spalten / Ergebnisspalten */
 function visCols(){ const v=S.meta.view; return S.columns.filter(c=> v==="gesamt" || c.hj===(v==="hj1"?1:2)); }
 let DROP_CAT=false;
+/* Kopfzellen der Ergebnisspalten: zusammengehörige Spalten unter einem gemeinsamen Kopf */
+function resHead(res, subCls){
+  let h1="", h2="", need=false;
+  for(let i=0;i<res.length;){ const d=res[i]; let j=i; if(d.grp) while(j+1<res.length && res[j+1].grp===d.grp) j++;
+    if(j>i){ need=true; h1+=`<th colspan="${j-i+1}" class="res">${esc(d.grp)}</th>`; for(let k=i;k<=j;k++) h2+=`<th class="${subCls}">${esc(res[k].sub)}</th>`; }
+    else h1+=`<th @RS class="res">${esc(d.label)}</th>`;
+    i=j+1; }
+  return {h1,h2,need};
+}
+const fmtPR = p => p==null||!isFinite(p)? "" : String(Math.round(p+1e-9));
 function resultDefs(ctx){
-  const v=S.meta.view, st=S.settings, defs=[];
+  const v=S.meta.view, st=S.settings, defs=[], mode=st.resMode||"note";
+  /* eine Ergebnisgruppe: [%] [Ø] [ger.] – je nach Einstellung */
+  const grp=(label,key,gN,gP,withRound)=>{
+    if(mode!=="note") defs.push({key:key+"P", grp:label, sub:"%", label:label+" (%)", get:r=>fmtPR(gP(r)), strong:true});
+    if(mode!=="pct") defs.push({key, grp:label, sub:"Ø", label, get:r=>fmtG(gN(r)), strong:true});
+    if(withRound && st.showRounded) defs.push({key:"round", grp:label, sub:"ger.", label:label+" gerundet", get:r=>{const g=roundGrade(r.final); return g==null?"":String(g);}, strong:true});
+  };
   if(v!=="gesamt"){
     const h=v==="hj1"?1:2;
     const showCat = ctx!=="print" ? st.showCatEdit!==false : (st.catMode==="show" || (st.catMode==="auto" && !DROP_CAT));
     if(showCat) for(const c of st.cats) defs.push({key:"c"+c.id, label:"Ø "+c.name, get:r=>fmtG(r.cat[h][c.id])});
-    defs.push({key:"final", label:`Note ${h}. HJ`, get:r=>fmtG(r.final), strong:true});
+    grp(`Note ${h}. HJ`,"final",r=>r.final,r=>r.p.final,true);
   } else {
-    if(st.showHJ){ defs.push({key:"h1",label:"1. HJ",get:r=>fmtG(r.hj[1])}); defs.push({key:"h2",label:"2. HJ",get:r=>fmtG(r.hj[2])}); }
-    defs.push({key:"final", label:"Jahresnote", get:r=>fmtG(r.final), strong:true});
+    if(st.showHJ){ grp("1. HJ","h1",r=>r.hj[1],r=>r.p.hj[1],false); grp("2. HJ","h2",r=>r.hj[2],r=>r.p.hj[2],false); }
+    grp("Jahresnote","final",r=>r.final,r=>r.p.final,true);
   }
-  if(st.showRounded) defs.push({key:"round", label:"gerundet", get:r=>{const g=roundGrade(r.final); return g==null?"":String(g);}, strong:true});
   return defs;
 }
 const catName = id => (S.settings.cats.find(c=>c.id===id)||{name:"–"}).name;
@@ -670,10 +746,9 @@ function renderEditor(){ syncSeg();
     else if(isPct(c)) h2+=`<th>%</th><th>${GL()}</th>`;
     else h2+=`<th>${GL()}</th>`;
   });
-  const merge = res.length>=2 && res[res.length-1].key==="round" && res[res.length-2].key==="final";
-  (merge? res.slice(0,-2) : res).forEach(d=>{ h1+=`<th rowspan="2" class="res">${esc(d.label)}</th>`; });
-  if(merge){ h1+=`<th colspan="2" class="res">${esc(res[res.length-2].label)}</th>`; }
-  h1+=`<th rowspan="2"></th></tr>`; if(merge) h2+=`<th class="res">Ø</th><th class="res">ger.</th>`; h2+=`</tr>`;
+  const RH=resHead(res,"res");
+  h1+=RH.h1.replaceAll("@RS",'rowspan="2"');
+  h1+=`<th rowspan="2"></th></tr>`; h2+=RH.h2+`</tr>`;
 
   let body="";
   S.students.forEach((st,i)=>{
@@ -726,7 +801,7 @@ function updateComputed(){
   }
   const mean=a=>a.length? a.reduce((x,y)=>x+y,0)/a.length : null;
   cols.forEach(c=>{ const el=$(`a-${c.id}`); if(el) el.textContent=fmtG(mean(colGrades[c.id])); });
-  res.forEach(d=>{ const el=$(`a-r-${d.key}`); if(el) el.textContent=fmtG(mean(resVals[d.key])); });
+  res.forEach(d=>{ const el=$(`a-r-${d.key}`); if(el) el.textContent=(d.sub==="%"?fmtPR:fmtG)(mean(resVals[d.key])); });
   schedulePreview();
 }
 
@@ -780,6 +855,102 @@ $("bAddStud").onclick=()=>{ S.students.push({id:uid(),nachname:"",vorname:"",val
 $("bSort").onclick=()=>{ S.students.sort((a,b)=>(a.nachname+" "+a.vorname).localeCompare(b.nachname+" "+b.vorname,"de")); markDirty(); renderEditor(); };
 $("bAddCol").onclick=()=>editColumn(null);
 $("bPaste").onclick=pasteNames;
+
+/* ================= Diagramme ================= */
+/* Notenfarben: geprüfte Abstufung gut→schwach (Grün → Orange), Notenwerte stehen immer als Text dabei */
+const GC=["#24594a","#4f8a7a","#7fb3bd","#f3b57e","#d07a3e","#9b3f24"];
+const GTX=["#ffffff","#ffffff","#10201b","#2a1a0c","#2a1a0c","#ffffff"];
+const NS="http://www.w3.org/2000/svg";
+function bucketLabels(){ return isNP()? ["15–13","12–10","9–7","6–4","3–1","0"] : ["1","2","3","4","5","6"]; }
+function bucketOf(g){ if(g==null||!isFinite(g)) return -1;
+  if(isNP()){ const r=roundGrade(g); return r>=13?0:r>=10?1:r>=7?2:r>=4?3:r>=1?4:5; }
+  return Math.min(5,Math.max(0,roundGrade(g)-1)); }
+/* Position auf der Achse 0..5 (Stufe 1 … 6) für einen Durchschnitt */
+function axisPos(g){ return isNP()? Math.min(5,Math.max(0,(14-g)/3)) : Math.min(5,Math.max(0,g-1)); }
+function chartSeries(){
+  const out=visCols().map(c=>({id:c.id, label:c.title, grades:S.students.map(st=>cell(c,st.values[c.id]).grade).filter(g=>g!=null)}));
+  const h=S.meta.view==="hj1"?1:2;
+  out.push({id:"final", label:S.meta.view==="gesamt"?"Jahresnote":`Note ${h}. HJ`, grades:S.students.map(st=>calcStudent(st).final).filter(g=>g!=null), fin:true});
+  return out.map(x=>{ const cnt=[0,0,0,0,0,0]; x.grades.forEach(g=>{ const b=bucketOf(g); if(b>=0) cnt[b]++; });
+    return {...x, cnt, n:x.grades.length, mean:x.grades.length? x.grades.reduce((a,b)=>a+b,0)/x.grades.length : null}; });
+}
+const pctS = (k,n) => n? fmt(k/n*100,0)+" %" : "";
+function svgEl(w,h){ return `<svg viewBox="0 0 ${w} ${h}" role="img">`; }
+function donut(se){
+  if(!se||!se.n) return '<div class="chEmpty">Noch keine Noten in dieser Leistung.</div>';
+  const W=460,H=240,cx=120,cy=120,R0=100,R1=62, L=bucketLabels(); let a=-Math.PI/2, paths="";
+  se.cnt.forEach((k,i)=>{ if(!k) return; const a2=a+k/se.n*Math.PI*2, big=(a2-a)>Math.PI?1:0;
+    const p=(r,t)=>`${(cx+r*Math.cos(t)).toFixed(2)} ${(cy+r*Math.sin(t)).toFixed(2)}`;
+    const d = k===se.n ? `M${cx-R0} ${cy}a${R0} ${R0} 0 1 0 ${2*R0} 0a${R0} ${R0} 0 1 0 ${-2*R0} 0M${cx-R1} ${cy}a${R1} ${R1} 0 1 1 ${2*R1} 0a${R1} ${R1} 0 1 1 ${-2*R1} 0Z`
+      : `M${p(R0,a)}A${R0} ${R0} 0 ${big} 1 ${p(R0,a2)}L${p(R1,a2)}A${R1} ${R1} 0 ${big} 0 ${p(R1,a)}Z`;
+    paths+=`<path d="${d}" fill="${GC[i]}" stroke="#fff" stroke-width="2" fill-rule="evenodd" data-tip><title>${isNP()?"Punkte ":"Note "}${L[i]}: ${k}× (${pctS(k,se.n)})</title></path>`;
+    a=a2; });
+  let leg=`<text x="262" y="26" class="mut" font-size="11">${isNP()?"Punkte":"Note"}</text><text x="352" y="26" class="mut" font-size="11" text-anchor="end">Anzahl</text><text x="440" y="26" class="mut" font-size="11" text-anchor="end">Anteil</text>`;
+  L.forEach((l,i)=>{ const y=50+i*29; leg+=`<rect x="262" y="${y-12}" width="16" height="16" rx="4" fill="${GC[i]}"/><text x="286" y="${y+1}" font-size="13" font-weight="600">${l}</text>
+    <text x="352" y="${y+1}" font-size="13" text-anchor="end">${se.cnt[i]}</text><text x="440" y="${y+1}" font-size="13" text-anchor="end" class="mut">${pctS(se.cnt[i],se.n)}</text>`; });
+  return svgEl(W,H)+paths+`<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="12" class="mut">Ø</text><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="22" font-weight="700">${fmtG(se.mean)}</text><text x="${cx}" y="${cy+36}" text-anchor="middle" font-size="11" class="mut">${se.n} ${se.n===1?"Note":"Noten"}</text>`+leg+"</svg>";
+}
+function bars(se){
+  if(!se||!se.n) return '<div class="chEmpty">Noch keine Noten in dieser Leistung.</div>';
+  const W=460,H=250,l=36,r=12,t=58,b=34, L=bucketLabels(), mx=Math.max(1,...se.cnt), bw=(W-l-r)/6;
+  const step = mx<=5?1 : mx<=10?2 : 5; let g="", meanLine="", gb="", gl="";
+  for(let v=0; v<=mx; v+=step){ const y=H-b-(H-t-b)*v/mx; g+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="#e6e9e4"/><text x="${l-6}" y="${y+4}" text-anchor="end" font-size="11" class="mut">${v}</text>`; }
+  se.cnt.forEach((k,i)=>{ const x=l+i*bw+bw*0.18, w=bw*0.64, hgt=(H-t-b)*k/mx, y=H-b-hgt;
+    if(k){ gb+=`<path d="M${x} ${H-b}V${y+4}q0 -4 4 -4h${w-8}q4 0 4 4V${H-b}Z" fill="${GC[i]}" data-tip><title>${isNP()?"Punkte ":"Note "}${L[i]}: ${k}× (${pctS(k,se.n)})</title></path>`; gl+=`
+      <text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="600" style="paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round">${k}<tspan class="mut" font-weight="400" font-size="10.5"> · ${pctS(k,se.n)}</tspan></text>`; }
+    g+=`<text x="${l+i*bw+bw/2}" y="${H-b+18}" text-anchor="middle" font-size="12.5" font-weight="600">${L[i]}</text>`; });
+  const mxp=l+bw/2+axisPos(se.mean)*bw;
+  meanLine=`<line x1="${mxp}" x2="${mxp}" y1="${t-30}" y2="${H-b}" stroke="#1d2420" stroke-width="2" stroke-dasharray="5 4"/><rect x="${Math.min(W-r-68,Math.max(l,mxp-34))}" y="${t-52}" width="68" height="18" rx="9" fill="#1d2420"/><text x="${Math.min(W-r-34,Math.max(l+34,mxp))}" y="${t-39}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff" style="fill:#fff">Ø ${fmtG(se.mean)}</text>`;
+  return svgEl(W,H)+`<line x1="${l}" x2="${W-r}" y1="${H-b}" y2="${H-b}" stroke="#9aa39d"/>`+g+gb+meanLine+gl+"</svg>";
+}
+function dots(all){
+  const rows=all.filter(x=>x.n); if(!rows.length) return '<div class="chEmpty">Noch keine Noten eingetragen.</div>';
+  const W=460,l=128,r=46,rh=26,t=30,H=t+rows.length*rh+8, L=bucketLabels(), cw=(W-l-r)/5;
+  let g=""; L.forEach((lb,i)=>{ const x=l+i*cw; g+=`<line x1="${x}" x2="${x}" y1="${t-6}" y2="${H-6}" stroke="#e6e9e4"/><text x="${x}" y="${t-12}" text-anchor="middle" font-size="11" class="mut">${lb}</text>`; });
+  rows.forEach((x,i)=>{ const y=t+i*rh+rh/2, px=l+axisPos(x.mean)*cw, bi=bucketOf(x.mean);
+    if(x.fin) g+=`<rect x="0" y="${y-rh/2+1}" width="${W}" height="${rh-2}" rx="6" fill="#eef3f0"/>`;
+    g+=`<text x="${l-12}" y="${y+4}" text-anchor="end" font-size="12" ${x.fin?'font-weight="700"':""}>${esc(x.label.length>18?x.label.slice(0,17)+"…":x.label)}</text>
+      <line x1="${l}" x2="${px}" y1="${y}" y2="${y}" stroke="${GC[bi]}" stroke-width="2"/>
+      <circle cx="${px}" cy="${y}" r="7" fill="${GC[bi]}" stroke="#fff" stroke-width="2" data-tip><title>${esc(x.label)}: Ø ${fmtG(x.mean)} (${x.n} Noten)</title></circle>
+      <text x="${W-r+8}" y="${y+4}" font-size="12" font-weight="600">${fmtG(x.mean)}</text>`; });
+  return svgEl(W,H)+g+"</svg>";
+}
+function stacks(all){
+  const rows=all.filter(x=>x.n); if(!rows.length) return '<div class="chEmpty">Noch keine Noten eingetragen.</div>';
+  const W=460,l=128,r=40,rh=26,t=34,H=t+rows.length*rh+6, L=bucketLabels(), bw=W-l-r;
+  let g=""; L.forEach((lb,i)=>{ const x=l+i*(isNP()?54:48)-(isNP()?20:0); g+=`<rect x="${x}" y="6" width="12" height="12" rx="3" fill="${GC[i]}"/><text x="${x+16}" y="16" font-size="11.5">${lb}</text>`; });
+  rows.forEach((x,i)=>{ const y=t+i*rh; let cx=l;
+    if(x.fin) g+=`<rect x="0" y="${y}" width="${W}" height="${rh-2}" rx="6" fill="#eef3f0"/>`;
+    g+=`<text x="${l-12}" y="${y+16}" text-anchor="end" font-size="12" ${x.fin?'font-weight="700"':""}>${esc(x.label.length>18?x.label.slice(0,17)+"…":x.label)}</text>`;
+    x.cnt.forEach((k,j)=>{ if(!k) return; const w=bw*k/x.n;
+      g+=`<rect x="${cx+1}" y="${y+3}" width="${Math.max(1,w-2)}" height="${rh-8}" rx="3" fill="${GC[j]}" data-tip><title>${esc(x.label)} · ${isNP()?"Punkte ":"Note "}${L[j]}: ${k}× (${pctS(k,x.n)})</title></rect>`;
+      if(w>=18) g+=`<text x="${cx+w/2}" y="${y+16}" text-anchor="middle" font-size="11" font-weight="600" style="fill:${GTX[j]}">${k}</text>`;
+      cx+=w; });
+    g+=`<text x="${W-r+8}" y="${y+16}" font-size="11" class="mut">n=${x.n}</text>`; });
+  return svgEl(W,H)+g+"</svg>";
+}
+function renderCharts(){
+  const all=chartSeries(), sel=$("chSel"), prev=sel.value;
+  sel.innerHTML=all.map(x=>`<option value="${x.id}">${esc(x.label)}${x.n?"":" (keine Noten)"}</option>`).join("");
+  sel.value = all.some(x=>x.id===prev)? prev : (all.find(x=>x.fin && x.n)||all.find(x=>x.n)||all[all.length-1]).id;
+  $("chView").value=S.meta.view;
+  const se=all.find(x=>x.id===sel.value);
+  $("chTitle").textContent=`Diagramme – ${S.meta.klasse||"Klasse"}${S.meta.fach?" · "+S.meta.fach:""} · ${viewLabel()}`;
+  $("chT1").textContent=`Notenverteilung – ${se?se.label:""}`; $("chT2").textContent=`Anzahl je ${isNP()?"Punktebereich":"Note"} mit Durchschnitt – ${se?se.label:""}`;
+  const fin=all.find(x=>x.fin), fails=fin? fin.cnt[4]+fin.cnt[5] : 0, fp=S.students.map(st=>calcStudent(st).p.final).filter(v=>v!=null);
+  $("chStats").innerHTML=`<div><b>${S.students.length}</b>Schüler/innen</div><div><b>${fin&&fin.n?fmtG(fin.mean):"–"}</b>Ø ${esc(fin?fin.label:"")}</div>`+
+    (fp.length?`<div><b>${fmtPR(fp.reduce((a,b)=>a+b,0)/fp.length)} %</b>Ø Prozent</div>`:"")+
+    `<div><b>${fin&&fin.n?fails:"–"}</b>${isNP()?"unter 4 Punkte":"Note 5 oder 6"}</div>`;
+  $("ch1").innerHTML=donut(se); $("ch2").innerHTML=bars(se); $("ch3").innerHTML=dots(all); $("ch4").innerHTML=stacks(all);
+}
+$("chSel").onchange=renderCharts;
+$("chView").onchange=()=>{ $("mView").value=$("chView").value; $("mView").dispatchEvent(new Event("change")); renderCharts(); };
+$("bChPrint").onclick=()=>{
+  renderCharts(); document.body.classList.add("chartmode"); $("pageStyle").textContent="@page { size: A4 landscape; margin: 0; }";
+  const old=document.title; document.title=("Diagramme "+(S.meta.klasse||"")+" "+viewLabel()).replace(/[^\p{L}\p{N} ._-]/gu,"");
+  const done=()=>{ document.body.classList.remove("chartmode"); document.title=old; $("pageStyle").textContent=`@page { size: A4 ${S.settings.orient}; margin: 0; }`; window.removeEventListener("afterprint",done); };
+  window.addEventListener("afterprint",done); setTimeout(()=>{ window.print(); setTimeout(done,500); },50);
+};
 
 /* ================= Individuelle Gewichtung (Rechtsklick) ================= */
 $("edWrap").addEventListener("contextmenu", e=>{
@@ -1027,7 +1198,7 @@ function bindSettings(){
   $("mTeacher").value=m.teacher; $("mMail").value=m.mail;
   $("w1").value=st.hjW[0]; $("w2").value=st.hjW[1];
   scaleTexts(); $("sPctRound").value=st.pctRound; $("sDec").value=String(st.dec); $("sRound").value=String(st.roundAt); $("sPM").value=String(st.pm);
-  $("sOrient").value=st.orient; $("sHead").value=st.head||"#1f4e8c"; $("sAlpha").value=st.headAlpha??100; $("sAlphaV").textContent=(st.headAlpha??100)+" %"; $("sCatMode").value=st.catMode; $("tCatEdit").checked=st.showCatEdit!==false; $("sFont").value=st.font;
+  $("sOrient").value=st.orient; $("sHead").value=st.head||"#1f4e8c"; $("sAlpha").value=st.headAlpha??100; $("sAlphaV").textContent=(st.headAlpha??100)+" %"; $("sCatMode").value=st.catMode; $("tCatEdit").checked=st.showCatEdit!==false; $("sResMode").value=st.resMode||"note"; $("sFont").value=st.font;
   const tg={tPoints:"showPoints",tPct:"showPct",tMeta:"showMeta",tHJ:"showHJ",tRounded:"showRounded",tAvg:"showAvg",tLegend:"showLegend",tSign:"showSign",tZebra:"zebra"};
   for(const k in tg) $(k).checked=!!st[tg[k]];
   renderCats(); renderKey(); renderLogo(); shares();
@@ -1097,6 +1268,7 @@ $("sPctRound").onchange=()=>{ S.settings.pctRound=$("sPctRound").value; markDirt
 $("sDec").onchange=()=>{ S.settings.dec=+$("sDec").value; markDirty(); updateComputed(); };
 $("sRound").onchange=()=>{ S.settings.roundAt=+$("sRound").value; markDirty(); updateComputed(); };
 $("sPM").onchange=()=>{ S.settings.pm=+$("sPM").value; markDirty(); updateComputed(); };
+$("sResMode").onchange=()=>{ S.settings.resMode=$("sResMode").value; markDirty(); renderEditor(); };
 $("tCatEdit").onchange=()=>{ S.settings.showCatEdit=$("tCatEdit").checked; markDirty(); renderEditor(); };
 $("sCatMode").onchange=()=>{ S.settings.catMode=$("sCatMode").value; markDirty(); renderEditor(); };
 $("sOrient").onchange=()=>{ S.settings.orient=$("sOrient").value; markDirty(); renderPreview(); };
@@ -1140,16 +1312,15 @@ function buildParts(){
     </div>${S.logo?`<img src="${S.logo}" alt="Logo">`:""}</div>
     <div class="stitle"><span class="gb"></span><span class="tx">Notenübersicht – ${esc(viewLabel())}${m.info?` <span class="sub">· ${esc(m.info)}</span>`:""}</span></div>`;
   const sub=c=>{ const a=[]; if(c.type==="points"&&st.showPoints) a.push("P."); if(c.type!=="grade"&&st.showPct) a.push("%"); a.push(GL()); return a; };
-  const merge = res.length>=2 && res[res.length-1].key==="round" && res[res.length-2].key==="final";
-  const needSub = cols.some(c=>sub(c).length>1) || merge;
+  const RH=resHead(res,"sub res");
+  const needSub = cols.some(c=>sub(c).length>1) || RH.need;
   let h1=`<tr><th rowspan="${needSub?2:1}">Nr.</th><th rowspan="${needSub?2:1}">Nachname</th><th rowspan="${needSub?2:1}">Vorname</th>`, h2="<tr>";
   cols.forEach(c=>{ const s=sub(c);
     const meta=st.showMeta? [c.date, c.type==="points"?`max. ${fmt(c.max,Number.isInteger(c.max)?0:1)} P.`:"", `${catName(c.cat)} ${shareLabel(c).replace(" (auto)","")}`].filter(Boolean).join(" · ") : "";
     h1+=`<th colspan="${s.length}" ${needSub&&s.length===1?'rowspan="2"':""}>${esc(c.title)}${meta?`<span class="m">${esc(meta)}</span>`:""}</th>`;
     if(s.length>1) s.forEach(x=>h2+=`<th class="sub">${x}</th>`);
   });
-  (merge? res.slice(0,-2) : res).forEach(d=>h1+=`<th rowspan="${needSub?2:1}" class="res">${esc(d.label)}</th>`);
-  if(merge){ h1+=`<th colspan="2" class="res">${esc(res[res.length-2].label)}</th>`; h2+=`<th class="sub res">Ø</th><th class="sub res">ger.</th>`; }
+  h1+=RH.h1.replaceAll("@RS",`rowspan="${needSub?2:1}"`); h2+=RH.h2;
   h1+="</tr>"; h2+="</tr>";
   let anyIW=false; const rows=[]; const colG={}, resV={}; cols.forEach(c=>colG[c.id]=[]); res.forEach(d=>resV[d.key]=[]);
   S.students.forEach((s,i)=>{
@@ -1169,14 +1340,14 @@ function buildParts(){
     const mean=a=>a.length? a.reduce((x,y)=>x+y,0)/a.length : null;
     avg=`<tr class="avg"><td></td><td class="l" colspan="2">Ø Klasse</td>`;
     cols.forEach(c=>{ const n=sub(c).length; if(n>1) avg+=`<td colspan="${n-1}"></td>`; avg+=`<td>${fmtG(mean(colG[c.id]))}</td>`; });
-    res.forEach(d=>avg+=`<td class="res">${fmtG(mean(resV[d.key]))}</td>`); avg+="</tr>";
+    res.forEach(d=>avg+=`<td class="res">${(d.sub==="%"?fmtPR:fmtG)(mean(resV[d.key]))}</td>`); avg+="</tr>";
   }
   let legend="";
   if(st.showLegend){
     const tot=st.cats.reduce((a,c)=>a+weight(c.weight),0)||1;
     const cats=st.cats.map(c=>`${esc(c.name)} ${fmt(weight(c.weight)/tot*100,0)} %`).join(", ");
     const a=weight(st.hjW[0]), b=weight(st.hjW[1]), t=(a+b)||1;
-    legend=`<div class="legend">Gewichtung je Halbjahr: ${cats}.${m.view==="gesamt"?` Jahresnote: 1. HJ ${fmt(a/t*100,1)} %, 2. HJ ${fmt(b/t*100,1)} %.`:""} Notenschlüssel: ${[...st.key].sort((x,y)=>y.min-x.min).map(k=>`${String(k.grade).replace(".",",")} ab ${String(k.min).replace(".",",")} %`).join(" · ")}.${anyIW?" * = für diese Person individuell gewichtet.":""}</div>`;
+    legend=`<div class="legend">Gewichtung je Halbjahr: ${cats}.${m.view==="gesamt"?` Jahresnote: 1. HJ ${fmt(a/t*100,1)} %, 2. HJ ${fmt(b/t*100,1)} %.`:""} Notenschlüssel: ${[...st.key].sort((x,y)=>y.min-x.min).map(k=>`${String(k.grade).replace(".",",")} ab ${String(k.min).replace(".",",")} %`).join(" · ")}.${anyIW?" * = für diese Person individuell gewichtet.":""}${(st.resMode||"note")!=="note"?" Prozent-Ergebnis: direkt eingetragene Noten zählen mit der Mitte ihrer Notenstufe.":""}</div>`;
   }
   const sign=st.showSign? `<div class="sign"><div>Datum</div><div>Unterschrift ${esc(m.teacher)}</div></div>`:"";
   return {head, thead:h1+(needSub?h2:""), rows, avg, legend, sign};
@@ -1270,7 +1441,7 @@ function syncSeg(){ document.querySelectorAll("#viewSeg button").forEach(b=>b.cl
 $("tabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(!b) return;
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.id==="tab-"+b.dataset.tab));
-  $("printHost").classList.toggle("offscreen", b.dataset.tab!=="print"); renderPreview(); });
+  $("printHost").classList.toggle("offscreen", b.dataset.tab!=="print"); renderPreview(); if(b.dataset.tab==="charts") renderCharts(); });
 
 /* ================= Speichern / Laden (AES-GCM) ================= */
 const enc=new TextEncoder(), dec=new TextDecoder();
@@ -1532,7 +1703,7 @@ document.addEventListener("keydown",e=>{
   e.preventDefault(); e.shiftKey? redo() : undo(); });
 function updateTitle(){ $("fname").innerHTML = (fileName? esc(fileName) : "Neue Datei (nicht gespeichert)") + (BOOK.multi?` · ${BOOK.classes.length} ${BOOK.classes.length===1?"Klasse":"Klassen"}`:"") + (dirty?' <span class="dirty">● geändert</span>':"") + (sessionPw?' <svg class="ic" aria-label="verschlüsselt"><use href="#i-lock"/></svg>':""); }
 window.addEventListener("beforeunload",e=>{ if(dirty){ e.preventDefault(); e.returnValue=""; } });
-function refreshAll(){ bindSettings(); renderChips(); renderEditor(); renderPreview(); updateTitle(); }
+function refreshAll(){ bindSettings(); renderChips(); renderEditor(); renderPreview(); updateTitle(); if($("tab-charts").classList.contains("active")) renderCharts(); }
 
 refreshAll(); histReset();
 { const raw=$("nbData").textContent.trim();
