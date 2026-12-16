@@ -72,7 +72,14 @@ table.ed tfoot td{background:#fafbf9;font-style:italic;color:var(--muted)}
 .mv{border:none;background:none;padding:0 3px;color:var(--muted)}
 .rowbtn{border:none;background:none;padding:1px 4px;color:var(--muted)}
 .rowbtn:hover{color:var(--red)}
-.nr{color:var(--muted);font-size:12px;width:26px}
+.nr{color:var(--muted);font-size:12px;width:52px;min-width:52px}
+.nrIn{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.nrIn span{min-width:16px;text-align:right}
+input.disc{appearance:none;-webkit-appearance:none;width:17px;height:17px;border:1.5px solid #b9c1bb;border-radius:5px;background:#fff;margin:0;padding:0;cursor:pointer;display:grid;place-items:center}
+input.disc:checked{background:var(--green);border-color:var(--green)}
+input.disc:checked::after{content:"✓";color:#fff;font-size:12px;font-weight:700;line-height:1}
+.discH{font-size:10.5px;font-weight:400;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:4px}
+.discBox{display:inline-grid;place-items:center;width:13px;height:13px;border-radius:4px;background:var(--green);color:#fff;font-size:9px;font-weight:700}
 
 /* Einstellungen */
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}
@@ -603,7 +610,8 @@ function pfCalc(col, p){
   const fin = base==null? null : Math.max(0, Math.min(100, base+corr));
   return {base, corr, fin, complete: n===crit.length && n>0, n};
 }
-function pfSync(col, st){ const r=pfCalc(col,pfOf(st,col.id)); st.values[col.id] = r.complete? String(Math.round(r.fin*100)/100) : ""; return r; }
+function pfSync(col, st){ const r=pfCalc(col,pfOf(st,col.id)), nv = r.complete? String(Math.round(r.fin*100)/100) : "";
+  if((st.values[col.id]??"")!==nv) st.disc=false; st.values[col.id]=nv; return r; }
 const IHK = [{min:92,grade:1},{min:81,grade:2},{min:67,grade:3},{min:50,grade:4},{min:30,grade:5},{min:0,grade:6}];
 /* Abitur-Bewertungsskala Niedersachsen (Notenpunkte 15–0) */
 const ABI = [[95,15],[90,14],[85,13],[80,12],[75,11],[70,10],[65,9],[60,8],[55,7],[50,6],[45,5],[40,4],[33,3],[27,2],[20,1],[0,0]].map(([min,grade])=>({min,grade}));
@@ -784,7 +792,7 @@ function viewLabel(){ return {hj1:"1. Halbjahr",hj2:"2. Halbjahr",gesamt:"Gesamt
 let SEL_SID=null;
 function renderEditor(){ syncSeg();
   const cols=visCols(), res=resultDefs();
-  let h1=`<tr><th class="sticky1" rowspan="2" colspan="3" style="text-align:left">Nachname · Vorname</th>`;
+  let h1=`<tr><th class="sticky1" rowspan="2" colspan="3" style="text-align:left">Nachname · Vorname<div class="discH"><span class="discBox on">✓</span> = Note besprochen</div></th>`;
   let h2=`<tr>`;
   cols.forEach(c=>{
     const span = c.type==="points"?3 : isPct(c)?2 : 1;
@@ -800,8 +808,8 @@ function renderEditor(){ syncSeg();
 
   let body="";
   S.students.forEach((st,i)=>{
-    body+=`<tr data-sid="${st.id}"${st.id===SEL_SID?' class="sel"':""}><td class="sticky1 nr" title="Klick: Einzelansicht dieser Person">${i+1}</td>
-      <td class="name sticky1" style="left:26px"><input data-name="nachname" data-sid="${st.id}" value="${esc(st.nachname)}" placeholder="Nachname"></td>
+    body+=`<tr data-sid="${st.id}"${st.id===SEL_SID?' class="sel"':""}><td class="sticky1 nr" title="Klick: Einzelansicht dieser Person"><div class="nrIn"><span>${i+1}</span><input type="checkbox" class="disc" data-disc="${st.id}" ${st.disc?"checked":""} title="Note besprochen"></div></td>
+      <td class="name sticky1" style="left:52px"><input data-name="nachname" data-sid="${st.id}" value="${esc(st.nachname)}" placeholder="Nachname"></td>
       <td class="name"><input data-name="vorname" data-sid="${st.id}" value="${esc(st.vorname)}" placeholder="Vorname"></td>`;
     cols.forEach(c=>{
       const raw=st.values[c.id]??"", f=iwOf(st,c.id);
@@ -854,16 +862,20 @@ function updateComputed(){
 }
 
 /* Editor-Ereignisse */
+/* „Note besprochen“: Häkchen pro Person; fällt weg, sobald sich bei der Person etwas an den Noten ändert */
+function undiscuss(st){ if(st && st.disc){ st.disc=false; const cb=document.querySelector(`input.disc[data-disc="${st.id}"]`); if(cb) cb.checked=false; } }
+$("edWrap").addEventListener("change", e=>{ const cb=e.target.closest("input.disc"); if(!cb) return; const st=S.students.find(x=>x.id===cb.dataset.disc); if(st){ st.disc=cb.checked; markDirty(); } });
 $("edWrap").addEventListener("input", e=>{
   const t=e.target, st=S.students.find(s=>s.id===t.dataset.sid); if(!st) return;
   if(t.dataset.name){ st[t.dataset.name]=t.value; schedulePreview(); }
-  else if(t.dataset.cid){ st.values[t.dataset.cid]=t.value; updateComputed(); }
+  else if(t.dataset.cid){ st.values[t.dataset.cid]=t.value; undiscuss(st); updateComputed(); }
   markDirty();
 });
 $("edWrap").addEventListener("keydown", e=>{
   const t=e.target; if(t.tagName!=="INPUT") return;
   if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key) && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey){
-    const tr=t.closest("tr"), rowIns=[...tr.querySelectorAll("input")], ci=rowIns.indexOf(t);
+    if(t.classList.contains("disc")) return;
+    const tr=t.closest("tr"), rowIns=[...tr.querySelectorAll("input:not(.disc)")], ci=rowIns.indexOf(t);
     let target=null;
     if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
       // nur springen, wenn der Cursor am Anfang bzw. Ende steht (sonst normal im Text bewegen)
@@ -873,7 +885,7 @@ $("edWrap").addEventListener("keydown", e=>{
       if(e.key==="ArrowRight" && (atEnd||all)) target=rowIns[ci+1];
     } else {
       const rows=[...$("edWrap").querySelectorAll("tbody tr")], ri=rows.indexOf(tr);
-      const nr=rows[ri+(e.key==="ArrowDown"?1:-1)]; if(nr) target=[...nr.querySelectorAll("input")][ci];
+      const nr=rows[ri+(e.key==="ArrowDown"?1:-1)]; if(nr) target=[...nr.querySelectorAll("input:not(.disc)")][ci];
     }
     if(target){ e.preventDefault(); target.focus(); target.select(); }
     return;
@@ -1085,7 +1097,7 @@ $("edWrap").addEventListener("contextmenu", e=>{
     if(v==="custom"){ let got=null; const ok=await modal("Eigene Gewichtung",`<div class="f"><label>Gewicht dieser Leistung für ${esc(st.vorname)} in % (0–100)</label><input id="iwV" value="${Math.round(cur*100)}"></div><div id="iwE"></div>`,
         [{label:"Abbrechen",value:false},{label:"Übernehmen",value:true,cls:"primary",check:bg=>{ const n=num(bg.querySelector("#iwV").value); if(!(n>=0&&n<=100)){ bg.querySelector("#iwE").innerHTML='<div class="msg err">Bitte 0 bis 100 eingeben.</div>'; return false;} got=n/100; return true; }}]);
       if(!ok) return; v=got; } else v=+v;
-    st.w=st.w||{}; if(v===1) delete st.w[cid]; else st.w[cid]=v;
+    st.w=st.w||{}; if(v===1) delete st.w[cid]; else st.w[cid]=v; st.disc=false;
     markDirty(); renderEditor(); };
 });
 document.addEventListener("click",e=>{ const m=$("iwMenu"); if(!m.hidden && !m.contains(e.target)) m.hidden=true; });
@@ -1284,7 +1296,7 @@ async function editColumn(id){
     c.rubric.crit.forEach(k=>{ if(vals.rub.w[k.id]!=null) k.weight=vals.rub.w[k.id]; }); c.rubric.corrAll=vals.rub.corr; }
   Object.assign(c,{title:vals.t,date:vals.d,type:vals.ty,max:vals.ty==="points"?vals.max:0,hj:vals.h,cat:vals.c,weight:vals.w? String(pctW(vals.w)) : ""});
   if(isNew){
-    S.columns.push(c);
+    S.columns.push(c); S.students.forEach(x=>{ x.disc=false; });   // neue Leistung -> alle wieder „nicht besprochen“
     if(view!=="gesamt" && c.hj!==(view==="hj1"?1:2)) toast(`Spalte liegt im ${c.hj}. Halbjahr – Ansicht wechseln, um sie zu sehen.`);
   } else Object.assign(old,c);
   if(c.type==="portfolio") S.students.forEach(st=>{ if(st.port&&st.port[c.id]) pfSync(c,st); });
