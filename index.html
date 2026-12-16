@@ -209,6 +209,8 @@ table.ed td.iw::after{content:attr(data-iw);position:absolute;top:1px;right:2px;
 }
 .fb .box{border:.5pt solid #c4c4c4;border-radius:2mm;padding:3mm;font-size:10pt;line-height:1.5;white-space:pre-wrap;min-height:40mm}
 .fb table.pt td{white-space:normal}
+.psPrint .psTbl{font-size:10pt}.psPrint .psTbl td.g{font-size:11pt}.psPrint .psRes b{font-size:16pt}
+.psPrint .psRes div{border:.5pt solid #c4c4c4}
 /* ---- Klassenleiste (mehrere Klassen) ---- */
 .chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;padding:6px;background:#fff;border:1px solid #e3e6e1;border-radius:14px}
 .chip{display:inline-flex;flex-direction:column;align-items:flex-start;border:1px solid transparent;background:#f1f3f0;border-radius:10px;padding:5px 12px;line-height:1.2}
@@ -217,6 +219,32 @@ table.ed td.iw::after{content:attr(data-iw);position:absolute;top:1px;right:2px;
 .chip.on small{color:rgba(255,255,255,.75)}
 .chips .sp{flex:1}
 .chips[hidden]{display:none}
+table.ed tbody tr{cursor:pointer}
+table.ed tbody tr:hover td,table.ed tbody tr:hover td.sticky1,table.ed tbody tr:hover td.res,table.ed tbody tr:hover td.iw{background:#d9e6de}
+table.ed tbody tr:hover td.nr{box-shadow:inset 4px 0 0 var(--green);color:var(--green);font-weight:700}
+/* Datenschutz: Fenster für eine Person -> Hintergrund unscharf */
+.modalBg.priv{background:rgba(28,40,34,.38);backdrop-filter:blur(18px) saturate(.7);-webkit-backdrop-filter:blur(18px) saturate(.7)}
+table.ed tbody tr.sel td,table.ed tbody tr.sel td.sticky1,table.ed tbody tr.sel td.res,table.ed tbody tr.sel td.iw{background:#dfe3de}
+table.ed tbody tr.sel td.nr{box-shadow:inset 4px 0 0 var(--green);color:var(--text);font-weight:700}
+table.ed tbody tr.sel input{border-color:#c5ccc5}
+/* Einzelansicht */
+.modal.person{width:min(820px,96vw)}
+.psHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.psHead .nm{flex:1}.psHead .nm b{font-size:22px;display:block}.psHead .nm small{color:var(--muted);font-size:13px}
+.psTbl{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:6px}
+.psTbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.psTbl td{padding:8px;border-bottom:1px solid #eceeeb;vertical-align:top}
+.psTbl td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.psTbl td.g{font-size:17px;font-weight:700;text-align:center;width:70px}
+.psTbl small{color:var(--muted);font-size:12px;display:block}
+.psTbl tr.sum td{background:#f3f6f4;font-weight:600}
+.psH{font-size:13px;font-weight:700;margin:14px 0 4px;color:var(--green)}
+.psRes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.psRes div{flex:1;min-width:140px;border-radius:14px;padding:12px 14px;background:var(--green-l)}
+.psRes div.main{background:var(--side,#2f4a3c);color:#fff}
+.psRes span{font-size:12px;opacity:.8;display:block}
+.psRes b{font-size:26px;display:block;line-height:1.2}
+.psRes em{font-style:normal;font-size:13px;opacity:.85}
 .topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:flex-end;padding:10px 20px 0;background:linear-gradient(var(--bg) 70%,rgba(243,244,242,0))}
 .topbar .ur{display:flex;gap:6px}
 .topbar .ib{padding:6px 11px;font-size:13px}
@@ -734,6 +762,7 @@ const typeName = t => ({points:"Punkte",percent:"Prozent",grade:"Note"})[t];
 function viewLabel(){ return {hj1:"1. Halbjahr",hj2:"2. Halbjahr",gesamt:"Gesamtes Schuljahr"}[S.meta.view]; }
 
 /* ================= Editor-Tabelle ================= */
+let SEL_SID=null;
 function renderEditor(){ syncSeg();
   const cols=visCols(), res=resultDefs();
   let h1=`<tr><th class="sticky1" rowspan="2" colspan="3" style="text-align:left">Nachname · Vorname</th>`;
@@ -752,7 +781,7 @@ function renderEditor(){ syncSeg();
 
   let body="";
   S.students.forEach((st,i)=>{
-    body+=`<tr data-sid="${st.id}"><td class="sticky1 nr">${i+1}</td>
+    body+=`<tr data-sid="${st.id}"${st.id===SEL_SID?' class="sel"':""}><td class="sticky1 nr" title="Klick: Einzelansicht dieser Person">${i+1}</td>
       <td class="name sticky1" style="left:26px"><input data-name="nachname" data-sid="${st.id}" value="${esc(st.nachname)}" placeholder="Nachname"></td>
       <td class="name"><input data-name="vorname" data-sid="${st.id}" value="${esc(st.vorname)}" placeholder="Vorname"></td>`;
     cols.forEach(c=>{
@@ -835,7 +864,15 @@ $("edWrap").addEventListener("keydown", e=>{
   const all=[...document.querySelectorAll("#edWrap "+sel)]; const i=all.indexOf(t);
   const nx=all[i+(e.shiftKey?-1:1)]; if(nx){ nx.focus(); nx.select(); }
 });
+/* Zeile markieren; Klick auf eine bereits markierte Zeile (nicht in ein Eingabefeld) öffnet die Einzelansicht */
+function selectRow(sid){ SEL_SID=sid; document.querySelectorAll("#edWrap tbody tr").forEach(tr=>tr.classList.toggle("sel", tr.dataset.sid===sid)); }
+/* graue Markierung nur, solange in der Zeile ein Eingabefeld aktiv ist */
+$("edWrap").addEventListener("focusout", e=>{ const nt=e.relatedTarget, tr=nt&&nt.closest&&nt.closest("#edWrap tbody tr[data-sid]"); if(!tr) selectRow(null); });
+$("edWrap").addEventListener("focusin", e=>{ if(!e.target.classList.contains("v")){ selectRow(null); return; } const tr=e.target.closest("tbody tr[data-sid]"); if(tr && tr.dataset.sid!==SEL_SID) selectRow(tr.dataset.sid); });
 $("edWrap").addEventListener("click", e=>{
+  const tr=e.target.closest("tbody tr[data-sid]");
+  if(tr && !e.target.closest("input,button,[data-pf]")){
+    selectRow(null); openPerson(tr.dataset.sid); return; }
   const pb=e.target.closest("[data-pf]"); if(pb){ openPortfolio(pb.dataset.sid, pb.dataset.pf); return; }
   const mv=e.target.closest("[data-mv]");
   if(mv){ e.stopPropagation(); moveCol(mv.dataset.mv, +mv.dataset.d); return; }
@@ -855,6 +892,61 @@ $("bAddStud").onclick=()=>{ S.students.push({id:uid(),nachname:"",vorname:"",val
 $("bSort").onclick=()=>{ S.students.sort((a,b)=>(a.nachname+" "+a.vorname).localeCompare(b.nachname+" "+b.vorname,"de")); markDirty(); renderEditor(); };
 $("bAddCol").onclick=()=>editColumn(null);
 $("bPaste").onclick=pasteNames;
+
+/* ================= Einzelansicht einer Person ================= */
+function personHTML(st){
+  const r=calcStudent(st), v=S.meta.view, hs = v==="gesamt"? [1,2] : [v==="hj1"?1:2], GN=isNP()?"Punkte":"Note";
+  const valTxt=(c)=>{ const o=cell(c,st.values[c.id]);
+    if(c.type==="portfolio"){ const pf=(st.port||{})[c.id]; if(pf&&pf.status==="none") return "nichts abgegeben"; if(pf&&pf.status==="pending") return "noch offen"; }
+    if(o.bad) return "?"; if(c.type==="points") return o.pts==null? "–" : `${fmt(o.pts,Number.isInteger(o.pts)?0:1)} / ${fmt(c.max,Number.isInteger(c.max)?0:1)} P.`;
+    return "–"; };
+  let html="";
+  hs.forEach(h=>{
+    const cols=S.columns.filter(c=>c.hj===h); if(!cols.length) return;
+    if(hs.length>1) html+=`<div class="psH">${h}. Halbjahr</div>`;
+    html+=`<table class="psTbl"><thead><tr><th>Leistung</th><th>Bereich · Anteil</th><th style="text-align:right">Ergebnis</th><th style="text-align:right">%</th><th style="text-align:center">${GN}</th></tr></thead><tbody>`;
+    S.settings.cats.forEach(cat=>{
+      const cc=cols.filter(c=>c.cat===cat.id); if(!cc.length) return;
+      cc.forEach(c=>{ const o=cell(c,st.values[c.id]), f=iwOf(st,c.id), pc=c.type!=="grade"? o.pct : (o.grade!=null? pctFromGrade(o.grade) : null);
+        html+=`<tr><td><b>${esc(c.title)}</b>${c.date?`<small>${esc(c.date)}</small>`:""}</td><td>${esc(cat.name)} · ${esc(shareLabel(c).replace(" (auto)",""))}${f!==1?`<small>für diese Person ${f===0?"nicht gewertet":"×"+fmt(f*100,0)+" %"}</small>`:""}</td>
+          <td class="n">${c.type==="points"||c.type==="portfolio"?esc(valTxt(c)):"–"}</td><td class="n">${pc!=null?(c.type==="grade"?'<span title="Mitte der Notenstufe" style="color:var(--muted)">≈ '+fmtPR(pc)+" %</span>":fmtPct(pc)+" %"):"–"}</td><td class="g">${o.grade!=null?fmtGradeCell(o.grade):"–"}</td></tr>`; });
+      html+=`<tr class="sum"><td colspan="3">Ø ${esc(cat.name)}</td><td class="n">${r.p.cat[h][cat.id]!=null?fmtPR(r.p.cat[h][cat.id])+" %":"–"}</td><td class="g">${fmtG(r.cat[h][cat.id])||"–"}</td></tr>`;
+    });
+    html+=`</tbody></table>`;
+  });
+  const box=(lab,g,p,main)=>`<div class="${main?"main":""}"><span>${lab}</span><b>${g!=null?fmtG(g):"–"}</b><em>${p!=null?fmtPR(p)+" %":""}${main&&g!=null&&S.settings.showRounded?` · gerundet ${roundGrade(g)}`:""}</em></div>`;
+  let res="";
+  if(v==="gesamt"){ res+=box("1. Halbjahr",r.hj[1],r.p.hj[1]); res+=box("2. Halbjahr",r.hj[2],r.p.hj[2]); res+=box("Jahresnote",r.final,r.p.final,true); }
+  else res+=box(`${GN} ${hs[0]}. Halbjahr`,r.final,r.p.final,true);
+  return html+`<div class="psRes">${res}</div>`;
+}
+function openPerson(sid){
+  let idx=S.students.findIndex(x=>x.id===sid); if(idx<0) return;
+  modal("Einzelansicht","",[{label:"Drucken / PDF",value:null,check:()=>{ printPerson(S.students[idx]); return false; }},{label:"Schließen",value:true,cls:"primary"}]);
+  const bg=modal.current; bg.classList.add("priv"); bg.querySelector(".modal").classList.add("person"); bg.querySelector("h3").style.display="none";
+  const mb=bg.querySelector(".mb");
+  const draw=()=>{ const st=S.students[idx];
+    mb.innerHTML=`<div class="psHead"><button id="psPrev" title="vorherige Person (←)" ${idx<=0?"disabled":""}>◀</button>
+      <div class="nm"><b>${esc((st.vorname+" "+st.nachname).trim()||"Ohne Namen")}</b><small>${esc(S.meta.klasse||"")}${S.meta.fach?" · "+esc(S.meta.fach):""} · ${esc(viewLabel())} · ${idx+1} von ${S.students.length}</small></div>
+      <button id="psNext" title="nächste Person (→)" ${idx>=S.students.length-1?"disabled":""}>▶</button></div>`+personHTML(st); };
+  mb.addEventListener("click",e=>{ if(e.target.closest("#psPrev")&&idx>0){ idx--; draw(); } if(e.target.closest("#psNext")&&idx<S.students.length-1){ idx++; draw(); } });
+  bg.addEventListener("keydown",e=>{ if(e.key==="ArrowLeft"&&idx>0){ idx--; draw(); } if(e.key==="ArrowRight"&&idx<S.students.length-1){ idx++; draw(); } });
+  bg.tabIndex=-1; setTimeout(()=>bg.focus(),30);
+  draw();
+}
+function printPerson(st){
+  const m=S.meta, host=$("fbHost"), box=$("sheets");
+  ["--head","--headText","--zebra","--res"].forEach(v=>host.style.setProperty(v, box.style.getPropertyValue(v)));
+  host.innerHTML=`<div class="sheet portrait fb"><div class="inner">
+    <div class="shead"><div class="l"><div><b>Klasse:</b> ${esc(m.klasse)||"–"}</div><div><b>Fach:</b> ${esc(m.fach)||"–"}</div><div><b>Name:</b> ${esc((st.vorname+" "+st.nachname).trim())}</div></div>${S.logo?`<img src="${S.logo}" alt="Logo">`:""}</div>
+    <div class="stitle"><span class="gb"></span><span class="tx">Notenübersicht – ${esc(viewLabel())}</span></div>
+    <div class="psPrint">${personHTML(st)}</div>
+  </div><div class="sfoot"><span>${esc(m.mail)}</span><span>Stand: ${new Date().toLocaleDateString("de-DE")}</span><span>1 von 1</span></div></div>`;
+  document.body.classList.add("fbmode"); $("pageStyle").textContent="@page { size: A4 portrait; margin: 0; }";
+  const old=document.title; document.title=("Noten "+st.nachname+" "+st.vorname+" "+viewLabel()).replace(/[^\p{L}\p{N} ._-]/gu,"");
+  const done=()=>{ document.body.classList.remove("fbmode"); document.title=old; $("pageStyle").textContent=`@page { size: A4 ${S.settings.orient}; margin: 0; }`; window.removeEventListener("afterprint",done); };
+  window.addEventListener("afterprint",done); setTimeout(()=>{ window.print(); setTimeout(done,500); },50);
+}
 
 /* ================= Diagramme ================= */
 /* Notenfarben: geprüfte Abstufung gut→schwach (Grün → Orange), Notenwerte stehen immer als Text dabei */
@@ -981,7 +1073,7 @@ function openPortfolio(sid, cid){
     {label:"Rückmeldung drucken / PDF",value:null,check:()=>{ printFeedback(S.students[idx],col); return false; }},
     {label:"Rückmeldung kopieren",value:null,check:()=>{ copyText(pfText(col,pfOf(S.students[idx],cid))); return false; }},
     {label:"Fertig",value:true,cls:"primary"}]);
-  const bg=modal.current; bg.querySelector(".modal").classList.add("wide");
+  const bg=modal.current; bg.classList.add("priv"); bg.querySelector(".modal").classList.add("wide");
   const mb=bg.querySelector(".mb");
   const draw=()=>{
     const st=S.students[idx], pf=pfOf(st,cid), r=pfCalc(col,pf), usedTxt=pf.text||"";
